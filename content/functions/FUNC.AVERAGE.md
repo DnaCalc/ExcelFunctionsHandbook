@@ -266,6 +266,13 @@ the snap (SUM(0.1,0.2,-0.3,0) returns 2^-54, 0x3c90000000000000), whereas traili
 logicals, and blanks are skipped and do not suppress it. AVERAGE and AVERAGEA apply the same
 rule to their numerator before dividing by the count; SUMPRODUCT does not snap.
 
+| Call | Inputs (binary64) | Excel | Recorded in |
+|---|---|---|---|
+| `SUM(0.1,0.2,-0.3)` | number `0.1` (`0x3fb999999999999a`); number `0.2` (`0x3fc999999999999a`); number `-0.3` (`0xbfd3333333333333`) (cells) | `0.0` (`0x0000000000000000`) | Excel 16.0.20625.20108, Windows 64-bit, workbook compatibility 2; CPU not recorded |
+| `SUM(0.1,0.2,-0.3,0.0)` | number `0.1` (`0x3fb999999999999a`); number `0.2` (`0x3fc999999999999a`); number `-0.3` (`0xbfd3333333333333`); number `0.0` (`0x0000000000000000`) (cells) | `5.551115123125783e-17` (`0x3c90000000000000`) | Excel 16.0.20625.20108, Windows 64-bit, workbook compatibility 2; CPU not recorded |
+| `AVERAGE(0.1,0.2,-0.3)` | number `0.1` (`0x3fb999999999999a`); number `0.2` (`0x3fc999999999999a`); number `-0.3` (`0xbfd3333333333333`) (cells) | `0.0` (`0x0000000000000000`) | Excel 16.0.20625.20108, Windows 64-bit, workbook compatibility 2; CPU not recorded |
+| `AVERAGE(0.1,0.2,-0.3,0.0)` | number `0.1` (`0x3fb999999999999a`); number `0.2` (`0x3fc999999999999a`); number `-0.3` (`0xbfd3333333333333`); number `0.0` (`0x0000000000000000`) (cells) | `1.3877787807814457e-17` (`0x3c70000000000000`) | Excel 16.0.20625.20108, Windows 64-bit, workbook compatibility 2; CPU not recorded |
+
 Basis (inferred): Measured across 98+ Excel 16.0.20527 probes in dc-ss3b
 (docs/research/sum-cancellation-2026-11-12.md) covering scales 2^-900 to 2^900, exponent gaps
 49 vs 50, zero vs skipped tails, and AVERAGE/AVERAGEA/SUMPRODUCT controls; full-bank SUM
@@ -276,13 +283,17 @@ across every binade is inferred from the dc-ss3b power-of-two boundary sweeps; t
 JSON files were archived to R2 (research/round53/20261112-fn2-0327/) rather than committed to
 git.
 
-- Open: Archive a representative subset of raw dc-ss3b SUM(0.1,0.2,-0.3) and SUM(0.1,0.2,-0.3,0) Excel readings in git so repros can cite a repository path directly.
+- Open: The raw dc-ss3b probe JSON (98+ readings on build 20527) stays on R2 (research/round53/20261112-fn2-0327/); the four repros here are fresh readings on build 20625 of the two headline cases and their AVERAGE counterparts.
 
 Evidence:
 
 - DnaCalc `docs/research/sum-cancellation-2026-11-12.md` at `4fb9b728df` — dc-ss3b probe predictions, results, and sibling controls in Excel 16.0.20527
 - DnaCalc `crates/calc-func/src/catalogue/aggregate.rs`, sum; mean at `4fb9b728df` — Shared adjust_final_sum call in SUM, AVERAGE, and AVERAGEA
 - DnaCalc `crates/calc-func/tests/f1_stats.rs`, sum_adjusts_the_last_numeric_addition at `4fb9b728df` — Regression tests covering all dc-ss3b probe behaviours
+- [`content/notes/evidence/2026-11-30/sum-002-readings.json`](../../content/notes/evidence/2026-11-30/sum-002-readings.json), replies.SUM.rows[0] (readings)
+- [`content/notes/evidence/2026-11-30/sum-002-readings.json`](../../content/notes/evidence/2026-11-30/sum-002-readings.json), replies.SUM.rows[1] (readings)
+- [`content/notes/evidence/2026-11-30/sum-002-readings.json`](../../content/notes/evidence/2026-11-30/sum-002-readings.json), replies.AVERAGE.rows[0] (readings)
+- [`content/notes/evidence/2026-11-30/sum-002-readings.json`](../../content/notes/evidence/2026-11-30/sum-002-readings.json), replies.AVERAGE.rows[1] (readings)
 
 <!-- efh:notes end -->
 

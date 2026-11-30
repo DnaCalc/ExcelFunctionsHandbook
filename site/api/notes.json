@@ -38870,7 +38870,200 @@
       "basis": "Measured across 98+ Excel 16.0.20527 probes in dc-ss3b (docs/research/sum-cancellation-2026-11-12.md) covering scales 2^-900 to 2^900, exponent gaps 49 vs 50, zero vs skipped tails, and AVERAGE/AVERAGEA/SUMPRODUCT controls; full-bank SUM (1,211/1,211), AVERAGE (1,222/1,222), and AVERAGEA (1,212/1,212) remain matched.",
       "inferred": "That the shared post-addition snap uses the exact 50-exponent threshold across every binade is inferred from the dc-ss3b power-of-two boundary sweeps; the raw probe JSON files were archived to R2 (research/round53/20261112-fn2-0327/) rather than committed to git.",
       "documentation": null,
-      "repros": [],
+      "repros": [
+        {
+          "call": "SUM(0.1,0.2,-0.3)",
+          "input_route": "cell-value2",
+          "inputs": [
+            {
+              "name": "number",
+              "value": {
+                "kind": "number",
+                "display": "0.1",
+                "bits": "0x3fb999999999999a"
+              }
+            },
+            {
+              "name": "number",
+              "value": {
+                "kind": "number",
+                "display": "0.2",
+                "bits": "0x3fc999999999999a"
+              }
+            },
+            {
+              "name": "number",
+              "value": {
+                "kind": "number",
+                "display": "-0.3",
+                "bits": "0xbfd3333333333333"
+              }
+            }
+          ],
+          "excel": {
+            "kind": "number",
+            "display": "0.0",
+            "bits": "0x0000000000000000"
+          },
+          "correct": null,
+          "recorded_in": "Excel 16.0.20625.20108, Windows 64-bit, workbook compatibility 2; CPU not recorded",
+          "source": {
+            "repository": "ExcelFunctionsHandbook",
+            "commit": "6f8445dd871b2230d664064dc6c97bf12d1feda5",
+            "path": "content/notes/evidence/2026-11-30/sum-002-readings.json",
+            "locator": "replies.SUM.rows[0]",
+            "note": null
+          }
+        },
+        {
+          "call": "SUM(0.1,0.2,-0.3,0.0)",
+          "input_route": "cell-value2",
+          "inputs": [
+            {
+              "name": "number",
+              "value": {
+                "kind": "number",
+                "display": "0.1",
+                "bits": "0x3fb999999999999a"
+              }
+            },
+            {
+              "name": "number",
+              "value": {
+                "kind": "number",
+                "display": "0.2",
+                "bits": "0x3fc999999999999a"
+              }
+            },
+            {
+              "name": "number",
+              "value": {
+                "kind": "number",
+                "display": "-0.3",
+                "bits": "0xbfd3333333333333"
+              }
+            },
+            {
+              "name": "number",
+              "value": {
+                "kind": "number",
+                "display": "0.0",
+                "bits": "0x0000000000000000"
+              }
+            }
+          ],
+          "excel": {
+            "kind": "number",
+            "display": "5.551115123125783e-17",
+            "bits": "0x3c90000000000000"
+          },
+          "correct": null,
+          "recorded_in": "Excel 16.0.20625.20108, Windows 64-bit, workbook compatibility 2; CPU not recorded",
+          "source": {
+            "repository": "ExcelFunctionsHandbook",
+            "commit": "6f8445dd871b2230d664064dc6c97bf12d1feda5",
+            "path": "content/notes/evidence/2026-11-30/sum-002-readings.json",
+            "locator": "replies.SUM.rows[1]",
+            "note": null
+          }
+        },
+        {
+          "call": "AVERAGE(0.1,0.2,-0.3)",
+          "input_route": "cell-value2",
+          "inputs": [
+            {
+              "name": "number",
+              "value": {
+                "kind": "number",
+                "display": "0.1",
+                "bits": "0x3fb999999999999a"
+              }
+            },
+            {
+              "name": "number",
+              "value": {
+                "kind": "number",
+                "display": "0.2",
+                "bits": "0x3fc999999999999a"
+              }
+            },
+            {
+              "name": "number",
+              "value": {
+                "kind": "number",
+                "display": "-0.3",
+                "bits": "0xbfd3333333333333"
+              }
+            }
+          ],
+          "excel": {
+            "kind": "number",
+            "display": "0.0",
+            "bits": "0x0000000000000000"
+          },
+          "correct": null,
+          "recorded_in": "Excel 16.0.20625.20108, Windows 64-bit, workbook compatibility 2; CPU not recorded",
+          "source": {
+            "repository": "ExcelFunctionsHandbook",
+            "commit": "6f8445dd871b2230d664064dc6c97bf12d1feda5",
+            "path": "content/notes/evidence/2026-11-30/sum-002-readings.json",
+            "locator": "replies.AVERAGE.rows[0]",
+            "note": null
+          }
+        },
+        {
+          "call": "AVERAGE(0.1,0.2,-0.3,0.0)",
+          "input_route": "cell-value2",
+          "inputs": [
+            {
+              "name": "number",
+              "value": {
+                "kind": "number",
+                "display": "0.1",
+                "bits": "0x3fb999999999999a"
+              }
+            },
+            {
+              "name": "number",
+              "value": {
+                "kind": "number",
+                "display": "0.2",
+                "bits": "0x3fc999999999999a"
+              }
+            },
+            {
+              "name": "number",
+              "value": {
+                "kind": "number",
+                "display": "-0.3",
+                "bits": "0xbfd3333333333333"
+              }
+            },
+            {
+              "name": "number",
+              "value": {
+                "kind": "number",
+                "display": "0.0",
+                "bits": "0x0000000000000000"
+              }
+            }
+          ],
+          "excel": {
+            "kind": "number",
+            "display": "1.3877787807814457e-17",
+            "bits": "0x3c70000000000000"
+          },
+          "correct": null,
+          "recorded_in": "Excel 16.0.20625.20108, Windows 64-bit, workbook compatibility 2; CPU not recorded",
+          "source": {
+            "repository": "ExcelFunctionsHandbook",
+            "commit": "6f8445dd871b2230d664064dc6c97bf12d1feda5",
+            "path": "content/notes/evidence/2026-11-30/sum-002-readings.json",
+            "locator": "replies.AVERAGE.rows[1]",
+            "note": null
+          }
+        }
+      ],
       "evidence": [
         {
           "repository": "DnaCalc",
@@ -38895,7 +39088,7 @@
         }
       ],
       "open": [
-        "Archive a representative subset of raw dc-ss3b SUM(0.1,0.2,-0.3) and SUM(0.1,0.2,-0.3,0) Excel readings in git so repros can cite a repository path directly."
+        "The raw dc-ss3b probe JSON (98+ readings on build 20527) stays on R2 (research/round53/20261112-fn2-0327/); the four repros here are fresh readings on build 20625 of the two headline cases and their AVERAGE counterparts."
       ],
       "recorded_on": "2026-11-22"
     },
