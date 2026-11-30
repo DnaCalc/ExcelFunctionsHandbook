@@ -14,12 +14,12 @@ Machine-readable: [`site/api/notes.json`](../../site/api/notes.json).
 
 ## Summary
 
-- Notes: 349, over 551 functions (of the 554 entries = 531 functions + 23 operators).
+- Notes: 347, over 549 functions (of the 554 entries = 531 functions + 23 operators).
 - Excel differs from the mathematical answer: 57.
 - Detail for matching Excel's bits: 97.
-- Quirk: 186.
+- Quirk: 184.
 - Documentation differs from behaviour: 9.
-- Measured: 318; inferred: 31.
+- Measured: 318; inferred: 29.
 
 ## Where Excel's answer is inaccurate
 
@@ -244,7 +244,6 @@ answer.
 | [`CONFIDENCE.NORM`](../functions/FUNC.CONFIDENCE.NORM.md) | [FN-NORM.S.INV-001](#fn-normsinv-001-normsinv-uses-as241-tails-p--0075-and-p--1516-and-three-x87-stored-rationalpadé-pieces-for-sqrt2erfinv2p-1-in-between) |
 | [`CONFIDENCE.T`](../functions/FUNC.CONFIDENCE.T.md) | [FN-BETA.DIST-002](#fn-betadist-002-incomplete-beta-has-no-basym-arm-reflects-bfrac-prefactors-above-099-using-caller-y-and-unifies-bup-and-bgrat) |
 | [`CONVERT`](../functions/FUNC.CONVERT.md) | [FN-CONVERT-001](#fn-convert-001-convert-evaluates-linear-units-via-a-three-store-x87-pc64-chain-treats-bar-as-na-and-uses-direct-affine-temperature-pairs) |
-| [`COPILOT`](../functions/FUNC.COPILOT.md) | [FN-COPILOT-001](#fn-copilot-001-copilot-stores-without-an-_xlfn-prefix-in-excel-16020430-is-service-deferred-in-dna-calc-and-left-excel-on-2026-09-14) |
 | [`CORREL`](../functions/FUNC.CORREL.md) | [FN-CORREL-001](#fn-correl-001-correl-and-pearson-use-population-normalisation-n-with-stored-pc64-two-pass-arithmetic-while-rsq-squares-the-sample-normalised-n-1-correlation) |
 | [`COS`](../functions/FUNC.COS.md) | [FN-SIN-001](#fn-sin-001-sin-and-cos-reduce-with-x87-66-bit-pi-and-double-round-drifting-by-up-to-34-ulp-at-large-inputs-and-05003-ulp-near-tie-points) |
 | [`COSH`](../functions/FUNC.COSH.md) | [FN-COSH-001](#fn-cosh-001-cosh-evaluates-expx--exp-x2-via-stored-x87-addition-returning-num-above-lndbl_max-where-coshx-is-still-finite) |
@@ -294,7 +293,6 @@ answer.
 | [`DECIMAL`](../functions/FUNC.DECIMAL.md) | [FN-DECIMAL-001](#fn-decimal-001-decimal-strips-leading-whitespace-only-treats-empty-text-as-0-and-rejects-trailing-whitespace-signs-or-radix-outside-236) |
 | [`DEGREES`](../functions/FUNC.DEGREES.md) | [FN-DEGREES-001](#fn-degrees-001-degrees-flushes-subnormals-such-as-5e-324-to-0-and-rejects-overflow-eg-dbl_max-with-num) |
 | [`DELTA`](../functions/FUNC.DELTA.md) | [FN-ABS-002](#fn-abs-002-subnormal-cell-writes-and----underflows-flush-to-0-while----and-exp-745-keep-subnormals), [FN-DELTA-001](#fn-delta-001-delta-and-gestep-read-their-second-argument-first) |
-| [`DETECTLANGUAGE`](../functions/FUNC.DETECTLANGUAGE.md) | [FN-DETECTLANGUAGE-001](#fn-detectlanguage-001-detectlanguage-stores-with-_xlfn-xlsb-variable-arg-id-255-and-is-deferred-as-an-external-translation-service) |
 | [`DEVSQ`](../functions/FUNC.DEVSQ.md) | [FN-DEVSQ-001](#fn-devsq-001-devsq-squares-deviations-with-x87-multiplication-and-flushes-subnormal-squares-to-0-before-summing) |
 | [`DGET`](../functions/FUNC.DGET.md) | [FN-DGET-001](#fn-dget-001-dget-returns-value-on-zero-matches-num-on-multiple-matches-0-for-a-blank-matching-cell-and-rejects-non-reference-databases-at-entry-0x800a03ec) |
 | [`DISC`](../functions/FUNC.DISC.md) | [FN-DISC-001](#fn-disc-001-the-discount-security-functions-run-a-fixed-formula-order-on-the-x87-unit), [FN-YEARFRAC-001](#fn-yearfrac-001-on-basis-1-the-fictitious-1900-02-29-is-not-a-leap-day-and-yearfrac-takes-serial-0-as-a-date) |
@@ -2319,34 +2317,6 @@ Evidence:
 - DnaCalc `crates/calc-func/tests/witnesses/CONVERT.json`, conv-v3d-00072 at `39c98c7193` (readings)
 - DnaCalc `crates/calc-func/tests/witnesses/CONVERT.json`, conv-di-04149 at `39c98c7193` (readings)
 
-### FN-COPILOT-001: COPILOT stores without an _xlfn. prefix in Excel 16.0.20430, is service-deferred in DNA Calc, and left Excel on 2026-09-14
-
-*Quirk; inferred; recorded 2026-11-22.*
-
-In Excel 16.0 build 20430, COPILOT(prompt_part1, [context1], ...) was stored in OOXML without
-an _xlfn. prefix (excel-prefixes.json: =COPILOT(1) stored as COPILOT(1)). Microsoft's function
-page states that COPILOT left Excel on 14 September 2026 (so recalculating previously saved
-cells yields #NAME?). Evaluation is deferred as ExternalService in DNA Calc, with zero Excel
-calculation answers recorded.
-
-Basis (inferred): Based on Excel 16.0.20430 workbook storage in DnaCalc
-crates/calc-doc/tests/fixtures/d1/excel-prefixes.json, DnaCalc's catalogue deferral in
-crates/calc-catalogue/src/unheld.rs, and Microsoft's COPILOT function documentation cited in
-FUNC.COPILOT.json.
-
-Inferred, not measured: That COPILOT recalculation after 14 September 2026 returns #NAME? and
-its exact runtime coercion/rate-limit rules are inferred from Microsoft's published withdrawal
-notice rather than recorded Excel calculation captures (zero calculation rows exist in
-CalcFunc-Evidence).
-
-- Open: No Excel calculation rows for COPILOT are recorded; recalculation behaviour post-withdrawal (#NAME?) has not been captured locally.
-
-Evidence:
-
-- DnaCalc `crates/calc-doc/tests/fixtures/d1/excel-prefixes.json`, COPILOT row at `c08fee0a47` — Excel 16.0.20430 stores =COPILOT(1) without _xlfn.
-- DnaCalc `crates/calc-catalogue/src/unheld.rs`, lines 313-321 at `c08fee0a47` — Deferral::ExternalService entry for COPILOT
-- [`data/functions/FUNC.COPILOT.json`](../../data/functions/FUNC.COPILOT.json), admission — Deferred by policy; Microsoft withdrawal date 14 September 2026
-
 ### FN-CORREL-001: CORREL and PEARSON use population normalisation (n) with stored-PC64 two-pass arithmetic, while RSQ squares the sample-normalised (n-1) correlation
 
 *Detail for matching Excel's bits; inferred; recorded 2026-11-22.* Applies to CORREL, PEARSON,
@@ -3357,32 +3327,6 @@ Evidence:
 - DnaCalc `crates/calc-func/tests/captures/fn4_questions/DELTA.reading.json`, fn7-DELTA-argument-order-7 at `2d0eddcac8` (readings)
 - DnaCalc `crates/calc-func/tests/captures/fn4_questions/functions-fn4-arguments.capture.json`, sheet qa003, row 20, column 10 at `2d0eddcac8` (readings)
 - DnaCalc `crates/calc-func/tests/captures/fn4_questions/functions-fn4-arguments.capture.json`, sheet qa004, row 20, column 10 at `2d0eddcac8` (readings)
-
-### FN-DETECTLANGUAGE-001: DETECTLANGUAGE stores with _xlfn. (XLSB variable-arg id 255) and is deferred as an external translation service
-
-*Quirk; inferred; recorded 2026-11-22.*
-
-In Excel 16.0 build 20430, DETECTLANGUAGE(text) is stored in OOXML and XLSB as a
-variable-argument future function with the _xlfn. prefix (_xlfn.DETECTLANGUAGE(1), XLSB
-function id 255). Runtime evaluation requires Microsoft's remote language-detection service, so
-DNA Calc defers it as ExternalService and zero Excel calculation answers are recorded.
-
-Basis (inferred): Based on Excel 16.0.20430 file-format captures in DnaCalc
-crates/calc-doc/tests/fixtures/d1/excel-prefixes.json and
-crates/calc-doc/tests/fixtures/dc_5sr/excel-function-ids.json, and DnaCalc's deferral in
-crates/calc-catalogue/src/unheld.rs.
-
-Inferred, not measured: Runtime evaluation behaviour (offline errors, non-text coercion,
-empty-text handling, and multi-cell spilling) is inferred as dependent on Microsoft Translation
-Services and remains unmeasured in CalcFunc-Evidence.
-
-- Open: No Excel calculation rows for DETECTLANGUAGE are recorded; offline, non-text, empty-text, and array-spill behaviour remain unmeasured.
-
-Evidence:
-
-- DnaCalc `crates/calc-doc/tests/fixtures/d1/excel-prefixes.json`, DETECTLANGUAGE row at `c08fee0a47` — Excel 16.0.20430 stores =DETECTLANGUAGE(1) as _xlfn.DETECTLANGUAGE(1)
-- DnaCalc `crates/calc-doc/tests/fixtures/dc_5sr/excel-function-ids.json`, DETECTLANGUAGE entry at `c08fee0a47` — XLSB function number 255 (variable)
-- DnaCalc `crates/calc-catalogue/src/unheld.rs`, lines 322-331 at `c08fee0a47` — Deferral::ExternalService entry for DETECTLANGUAGE
 
 ### FN-DEVSQ-001: DEVSQ squares deviations with x87 multiplication and flushes subnormal squares to 0 before summing
 

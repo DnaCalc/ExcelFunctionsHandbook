@@ -1,0 +1,109 @@
+{
+  "purpose": "FN-SUM-002 reproductions: SUM and AVERAGE of 0.1, 0.2, -0.3 with and without a trailing numeric 0, asked of Excel through the Touchstone broker on 2026-11-30",
+  "replies": {
+    "SUM": {
+      "rows": [
+        {
+          "type": "number",
+          "bits": "0000000000000000"
+        },
+        {
+          "type": "number",
+          "bits": "3c90000000000000"
+        }
+      ],
+      "inputs": [
+        [
+          {
+            "type": "number",
+            "bits": "3fb999999999999a"
+          },
+          {
+            "type": "number",
+            "bits": "3fc999999999999a"
+          },
+          {
+            "type": "number",
+            "bits": "bfd3333333333333"
+          }
+        ],
+        [
+          {
+            "type": "number",
+            "bits": "3fb999999999999a"
+          },
+          {
+            "type": "number",
+            "bits": "3fc999999999999a"
+          },
+          {
+            "type": "number",
+            "bits": "bfd3333333333333"
+          },
+          {
+            "type": "number",
+            "bits": "0000000000000000"
+          }
+        ]
+      ],
+      "excel_version": "16.0",
+      "excel_build": "20625",
+      "excel_file_version": "16.0.20625.20108",
+      "env_id": "ffa7491775a8",
+      "machine": "GOVERT-OMEN",
+      "timestamp": "2026-11-30T10:50:52.694850+00:00"
+    },
+    "AVERAGE": {
+      "rows": [
+        {
+          "type": "number",
+          "bits": "0000000000000000"
+        },
+        {
+          "type": "number",
+          "bits": "3c70000000000000"
+        }
+      ],
+      "inputs": [
+        [
+          {
+            "type": "number",
+            "bits": "3fb999999999999a"
+          },
+          {
+            "type": "number",
+            "bits": "3fc999999999999a"
+          },
+          {
+            "type": "number",
+            "bits": "bfd3333333333333"
+          }
+        ],
+        [
+          {
+            "type": "number",
+            "bits": "3fb999999999999a"
+          },
+          {
+            "type": "number",
+            "bits": "3fc999999999999a"
+          },
+          {
+            "type": "number",
+            "bits": "bfd3333333333333"
+          },
+          {
+            "type": "number",
+            "bits": "0000000000000000"
+          }
+        ]
+      ],
+      "excel_version": "16.0",
+      "excel_build": "20625",
+      "excel_file_version": "16.0.20625.20108",
+      "env_id": "ffa7491775a8",
+      "machine": "GOVERT-OMEN",
+      "timestamp": "2026-11-30T10:50:52.897163+00:00"
+    }
+  }
+}
