@@ -196,8 +196,8 @@ U+9B2C and C0 80 decodes to NUL).
 | `=_xlfn.WEBSERVICE(123)` | as typed | `#VALUE!` | Excel 16.0 build 20527, Windows 64-bit; CPU not recorded |
 
 Basis (measured): Measured in Excel 16.0.20527 (64-bit) against a local mock server on
-2026-11-06 and 2026-11-07 (documented in calc-func/src/fetch.rs and verified by unit/host
-suites in fetch.rs and calc-host/tests/fetch.rs).
+2026-11-06 and 2026-11-07 (documented in calc-func/src/fetch.rs and checked by unit/host suites
+in fetch.rs and calc-host/tests/fetch.rs).
 
 - Open: Some raw binary byte bodies (PNG, deflate stream, 00..FF) return #VALUE! in Excel without a published rule yet (fetch.rs lines 34-35).
 

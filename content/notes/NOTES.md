@@ -8923,7 +8923,7 @@ to binary64 at x87 PC64, stopping at k > 0 && del == 1.0, and multiplying S(pm *
 without factoring a out of the fraction. At k = 0, c_0 = S(x + S(a / TINY)) rounds a * 10^30 +
 x into binary64, so changing TINY to 1e-50 or 1e-100 breaks about half of 10,000 tested rows.
 In poisson_mass(a, x), Excel switches between the compensated exponential and Loader's
-saddle-point expansion inclusively at x <= 1.1 || a <= 1.1 (0x3ff199999999999a, verified by
+saddle-point expansion inclusively at x <= 1.1 || a <= 1.1 (0x3ff199999999999a, checked by
 single-bit bisection at 1.1 vs next_up(1.1)). POISSON(x, mean, cum) and POISSON.DIST(x, mean,
 cum) match across all 278 paired probes, and POISSON.DIST(k, m, TRUE) equals CHIDIST(2*m,
 2*(k+1)) and CHISQ.DIST.RT(2*m, 2*(k+1)). See
@@ -11380,8 +11380,8 @@ U+9B2C and C0 80 decodes to NUL).
 | `=_xlfn.WEBSERVICE(123)` | as typed | `#VALUE!` | Excel 16.0 build 20527, Windows 64-bit; CPU not recorded |
 
 Basis (measured): Measured in Excel 16.0.20527 (64-bit) against a local mock server on
-2026-11-06 and 2026-11-07 (documented in calc-func/src/fetch.rs and verified by unit/host
-suites in fetch.rs and calc-host/tests/fetch.rs).
+2026-11-06 and 2026-11-07 (documented in calc-func/src/fetch.rs and checked by unit/host suites
+in fetch.rs and calc-host/tests/fetch.rs).
 
 - Open: Some raw binary byte bodies (PNG, deflate stream, 00..FF) return #VALUE! in Excel without a published rule yet (fetch.rs lines 34-35).
 
