@@ -10,8 +10,11 @@ Never hand-edit it.
   that same commit, or from a named Microsoft page for an entry the catalogue does not describe.
 - `index.json` holds provenance, counts and the row list.
 - `localization/microsoft-support-function-index.json` is the complete 20,360-row, 40-locale
-  Microsoft Support alphabetical-index harvest. The eight source columns are preserved as harvested;
-  only relative Microsoft Support links are made absolute.
+  Microsoft Support alphabetical-index harvest, without its localized one-line description column
+  (removed 2026-12-01, owner decision, `docs/plan/CLEAN_ROOM.md` in DnaCalc). The seven columns that
+  remain (locale, list article GUID, function article GUID, localized name, localized article URL,
+  version marker, localized category) are preserved as harvested; only relative Microsoft Support
+  links are made absolute. Nothing in this repository reads or writes the removed column.
 - Identity, category and localization fields are a frozen spine: their earlier source is retired.
 
 ## Microsoft's text
@@ -22,9 +25,10 @@ Microsoft Corporation, not Handbook content, and not under the Handbook's CC BY 
 
 - `functions/<id>.json` `docs.english_description`: Microsoft's English one-line description of
   the function; its source is the same object's `docs.microsoft_url`.
-- `localization/microsoft-support-function-index.json` `rows[].localized_description` (and the
-  localized names and categories): Microsoft's localized index entries in 40 languages; each row's
-  source is its `localized_function_url`, from the list article `list_article_guid`.
+- `localization/microsoft-support-function-index.json` `rows[].localized_name` and
+  `rows[].localized_category`: the function names and category names Microsoft's index uses in 40
+  languages, kept as interface names and links; each row's source is its `localized_function_url`,
+  from the list article `list_article_guid`. The localized one-line descriptions are not kept.
 
 `descriptions.short` is the Handbook's own one-line description (`short_source`
 `dna-calc-own`, from `content/descriptions/dna-calc-own.json`), not Microsoft's.
@@ -51,8 +55,8 @@ published row it came from.
   pairs have combined source rows, and FORECAST.LINEAR and IMAGINARY have no distinct W28 row.
   Those pages leave
   `localized_names` empty and explain the source relationship in `localization`; every raw name,
-  localized one-line help string, category, version marker, and link remains in the localization
-  organ.
+  category, version marker, and link remains in the localization organ (the localized one-line
+  help strings do not: they were removed 2026-12-01).
 - `localization` is an object for all 518 functions and `null` for all 23 operators. Its honest
   association states are `function/article_unique` (491 pages),
   `shared_article/english_name_match` (FORECAST, whose sole en-US W28 row names FORECAST even
@@ -60,9 +64,8 @@ published row it came from.
   `shared_published_row/combined_row` (14 pages),
   `shared_article/unresolved_shared_guid` (10 pages), and
   `function/missing_source_row` (FORECAST.LINEAR and IMAGINARY).
-- The localized descriptions are Microsoft Support alphabetical-index summaries. They are not
-  represented as complete localized help articles: the source does not contain argument tables,
-  remarks, or examples.
+- The localization organ holds no localized descriptions and is not a localized help article: it has
+  names, categories, version markers and article links only.
 - When the live registry has no short description, the official English documentation description
   supplies `descriptions.short`. COPILOT and JIS take their complete English docs object (URL plus
   description) from the W28 en-US row because the baseline catalog descriptions are blank; their

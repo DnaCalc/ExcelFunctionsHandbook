@@ -83,7 +83,7 @@ public class LocalizationCompletenessTests
         foreach (var row in rows)
         {
             foreach (var field in new[] { "locale_tag", "list_article_guid", "function_article_guid",
-                         "localized_name", "localized_function_url", "localized_category", "localized_description" })
+                         "localized_name", "localized_function_url", "localized_category" })
                 Assert.False(string.IsNullOrWhiteSpace(Text(row, field)), $"blank raw localization field {field}");
             AssertExactGuid(Text(row, "list_article_guid"));
             var functionGuid = Text(row, "function_article_guid");

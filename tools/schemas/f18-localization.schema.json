@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://excelfunctionshandbook.local/schemas/f18-localization.schema.json",
   "title": "F18 - raw Microsoft Support function-index localization harvest",
-  "description": "The complete deterministic projection of OxFunc's W28 eight-column localization harvest. It preserves source strings without cleaning; only relative Microsoft Support URLs are made absolute.",
+  "description": "The deterministic projection of OxFunc's W28 localization harvest, without its localized one-line description column (removed 2026-12-01): seven columns, so names, categories, version markers and article URLs. It preserves source strings without cleaning; only relative Microsoft Support URLs are made absolute.",
   "efh": {
     "family": "F18",
     "organ": "data",
@@ -64,8 +64,7 @@
           "localized_name",
           "localized_function_url",
           "version_marker",
-          "localized_category",
-          "localized_description"
+          "localized_category"
         ],
         "required": [
           "locale_tag",
@@ -74,8 +73,7 @@
           "localized_name",
           "localized_function_url",
           "version_marker",
-          "localized_category",
-          "localized_description"
+          "localized_category"
         ],
         "properties": {
           "locale_tag": { "type": "string", "minLength": 1 },
@@ -94,8 +92,7 @@
             "pattern": "^https://support\\.microsoft\\.com/.*[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
           },
           "version_marker": { "type": "string" },
-          "localized_category": { "type": "string", "minLength": 1 },
-          "localized_description": { "type": "string", "minLength": 1 }
+          "localized_category": { "type": "string", "minLength": 1 }
         }
       }
     }
