@@ -32,6 +32,19 @@ pub fn esc(s: &str) -> String {
         .replace('"', "&quot;")
         .replace('\'', "&#39;")
 }
+/// Percent-encodes UTF-8 bytes for a URL fragment value: only the unreserved characters
+/// `A-Z a-z 0-9 - _ . ~` stay literal; every other byte becomes `%XX` in uppercase hex.
+pub fn percent_encode(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
+            out.push(byte as char);
+        } else {
+            out += &format!("%{byte:02X}");
+        }
+    }
+    out
+}
 pub fn s(v: &Value) -> &str {
     v.as_str().unwrap_or("")
 }
@@ -101,4 +114,25 @@ pub fn slug(text: &str) -> String {
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn percent_encoding_keeps_only_unreserved_characters_literal() {
+        assert_eq!(percent_encode("=ROUND(-7.25,1)"), "%3DROUND%28-7.25%2C1%29");
+        assert_eq!(percent_encode("NORM.S.INV"), "NORM.S.INV");
+        assert_eq!(percent_encode("a-z_A-Z.0~9"), "a-z_A-Z.0~9");
+        assert_eq!(
+            percent_encode("=A1+1&\"x\"#\n"),
+            "%3DA1%2B1%26%22x%22%23%0A"
+        );
+        assert_eq!(percent_encode("a b/c?d%"), "a%20b%2Fc%3Fd%25");
+        // UTF-8 bytes, not code points: é is C3 A9, the euro sign E2 82 AC.
+        assert_eq!(
+            percent_encode("=LEN(\"é€\")"),
+            "%3DLEN%28%22%C3%A9%E2%82%AC%22%29"
+        );
+    }
 }

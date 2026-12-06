@@ -15,6 +15,18 @@ const MARKER: &str = ".efh-site-output";
 /// `functions/INDEX.html` are one file on a case-insensitive file system.
 pub(crate) const CATALOGUE: &str = "catalogue/index.html";
 pub(crate) const A_TO_Z: &str = "catalogue/a-z.html";
+/// DNA Calc's Formula Explorer (OneCalc). Its link grammar is `#f=<formula>&from=handbook:<NAME>`.
+const FORMULA_EXPLORER: &str = "https://dnacalc.com/onecalc/";
+
+/// The Explorer URL that opens `formula` and offers a way back to the page named `name`.
+/// The Explorer cannot take Try it input cells yet, so only the formula travels.
+fn formula_explorer_href(formula: &str, name: &str) -> String {
+    format!(
+        "{FORMULA_EXPLORER}#f={}&from=handbook:{}",
+        percent_encode(formula),
+        percent_encode(name)
+    )
+}
 
 fn page(path: &str, title: &str, body: &str, home: bool) -> String {
     let link = |to: &str| esc(&relative(path, to));
@@ -657,9 +669,18 @@ fn function_page(
                 esc(s(&record["try_it"]["formula"]))
             );
         } else if key == "try-it" {
+            let formula = s(&record["try_it"]["formula"]);
+            let explorer = if formula.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "<p class=\"small\"><a href=\"{}\">Open in Formula Explorer</a></p>",
+                    esc(&formula_explorer_href(formula, name))
+                )
+            };
             html += &format!(
-                r#"<form class="try-it" data-evaluator><label for="formula">Formula</label><textarea id="formula" name="formula" rows="2" maxlength="4096" spellcheck="false">{}</textarea><details><summary>Input cells (optional)</summary><label for="eval-inputs">Cell addresses and values as JSON</label><textarea id="eval-inputs" name="inputs" rows="2" maxlength="20000" spellcheck="false">{}</textarea><p class="small">Example: {{&quot;B2&quot;: 3, &quot;B3&quot;: 4}}. A1 holds the formula. Other cells need values before a formula can read them.</p></details><button type="submit" disabled>Calculate</button><button type="button" data-reset disabled>Reset example</button><output id="eval-result" role="status" aria-live="polite">Enter a formula, then calculate.</output><p class="small">Runs in your browser on DNA Calc's formula engine, not on Excel, so its answer can differ from Excel's. Use English function names and commas between arguments.</p><noscript><p>Enable JavaScript to calculate. The reference below is readable without it.</p></noscript></form>"#,
-                esc(s(&record["try_it"]["formula"])),
+                r#"<form class="try-it" data-evaluator><label for="formula">Formula</label><textarea id="formula" name="formula" rows="2" maxlength="4096" spellcheck="false">{}</textarea><details><summary>Input cells (optional)</summary><label for="eval-inputs">Cell addresses and values as JSON</label><textarea id="eval-inputs" name="inputs" rows="2" maxlength="20000" spellcheck="false">{}</textarea><p class="small">Example: {{&quot;B2&quot;: 3, &quot;B3&quot;: 4}}. A1 holds the formula. Other cells need values before a formula can read them.</p></details><button type="submit" disabled>Calculate</button><button type="button" data-reset disabled>Reset example</button><output id="eval-result" role="status" aria-live="polite">Enter a formula, then calculate.</output><p class="small">Runs in your browser on DNA Calc's formula engine, not on Excel, so its answer can differ from Excel's. Use English function names and commas between arguments.</p>{explorer}<noscript><p>Enable JavaScript to calculate. The reference below is readable without it.</p></noscript></form>"#,
+                esc(formula),
                 esc(&record["try_it"]
                     .get("inputs")
                     .unwrap_or(&json!({}))
@@ -1542,6 +1563,16 @@ mod tests {
         let round = read(&first.join("functions/ROUND.html")).unwrap();
         assert!(round.contains("FN-ROUND-001"));
         assert!(round.contains("0xc2d9945ca2620000"));
+        // Try it opens its example in the Formula Explorer, with the way back to this page.
+        assert!(round.contains(r#"<a href="https://dnacalc.com/onecalc/#f=%3DROUND%28-7.25%2C1%29&amp;from=handbook:ROUND">Open in Formula Explorer</a>"#));
+        let norm = read(&first.join("functions/NORM.S.INV.html")).unwrap();
+        assert!(norm.contains(r#"href="https://dnacalc.com/onecalc/#f=%3DNORM.S.INV%280.975%29&amp;from=handbook:NORM.S.INV""#));
+        // Input cells do not travel; the formula alone does.
+        let sumif = read(&first.join("functions/SUMIF.html")).unwrap();
+        assert!(sumif.contains(r#"href="https://dnacalc.com/onecalc/#f=%3DSUMIF%28B2%3AB4%2C%22%3E1%22%2CC2%3AC4%29&amp;from=handbook:SUMIF""#));
+        // A function DNA Calc does not run yet has no calculator and no Explorer link.
+        let stock = read(&first.join("functions/STOCKHISTORY.html")).unwrap();
+        assert!(!stock.contains("Open in Formula Explorer"));
         let notes = read(&first.join("notes/index.html")).unwrap();
         assert!(notes.contains("<h1>Where Excel's answer is inaccurate</h1>"));
         // The catalogue must never share a case-folded path with the INDEX function's page.
