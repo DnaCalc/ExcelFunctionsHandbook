@@ -3,8 +3,8 @@
   "function_id": "FUNC.HAS",
   "try_it": {
     "formula": "=HAS({1,2,3},2)",
-    "preview_status": "refused",
-    "note": "This lists-in-cells function is deferred in OneCalc."
+    "preview_status": "worksheet-error",
+    "note": "This lists-in-cells function is deferred in OneCalc. The preview treats it as an unknown name and gives #NAME?, as an Excel without the function does."
   },
   "versions": [],
   "implementations": [],
