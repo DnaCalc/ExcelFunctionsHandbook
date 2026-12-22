@@ -203,4 +203,4 @@ Evidence:
 - Handbook call-model chapters
   [02 coercion and lifting](../model/02-coercion-and-lifting.md) and
   [03 call pipeline](../model/03-call-pipeline.md).
-- `data/functions/FUNC.TIME.json`, `data/presence/FUNC.TIME.json`, `data/battery/FUNC.TIME.json`.
+- `data/functions/FUNC.TIME.json`, `data/presence/FUNC.TIME.json`, `data/battery/FUNC.TIME.json` as of commit `fba7b32`.

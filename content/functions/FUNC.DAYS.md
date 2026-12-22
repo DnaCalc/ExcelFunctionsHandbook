@@ -198,4 +198,4 @@ Evidence:
 - [FUNC.DATEVALUE](FUNC.DATEVALUE.md) — the parser this function delegates to for text.
 - Handbook call-model chapter [02 coercion and lifting](../model/02-coercion-and-lifting.md), whose
   per-family policy framing this function is a clean instance of.
-- `data/functions/FUNC.DAYS.json`, `data/presence/FUNC.DAYS.json`, `data/battery/FUNC.DAYS.json`.
+- `data/functions/FUNC.DAYS.json`, `data/presence/FUNC.DAYS.json`, `data/battery/FUNC.DAYS.json` as of commit `fba7b32`.

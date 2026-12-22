@@ -241,4 +241,4 @@ Evidence:
 - [FUNC.DATE](FUNC.DATE.md) — the serial-number model this function measures on.
 - Handbook call-model chapter [02 coercion and lifting](../model/02-coercion-and-lifting.md).
 - `data/functions/FUNC.DATEDIF.json`, `data/presence/FUNC.DATEDIF.json`,
-  `data/battery/FUNC.DATEDIF.json`.
+  `data/battery/FUNC.DATEDIF.json` as of commit `fba7b32`.

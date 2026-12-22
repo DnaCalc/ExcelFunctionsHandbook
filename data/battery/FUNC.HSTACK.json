@@ -1,112 +1,94 @@
 {
-  "schema": "efh.battery/v1",
+  "schema": "efh.battery/v2",
   "function_id": "FUNC.HSTACK",
   "surface_name": "HSTACK",
   "battery_id": "EFH-B1",
-  "oxfunc_commit": "473efa37db60e565ce04241d7cedf74fb3227777",
-  "runner_version": "efh-battery/0.1.0",
-  "host": {
-    "arch": "x86_64",
-    "cpu": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
-    "os": "windows"
-  },
+  "engine_commit": "d1a8e99ee45b1ca94eaf1acfd30144df83a51b9d",
   "rows": [
     {
       "label": "zero",
-      "input_display": "HSTACK(0)",
+      "input_display": "=HSTACK(0)",
       "outcome_kind": "array",
-      "outcome_display": "{0.0000000000000000e0}",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_display": "{0.0000000000000000e+0}",
+      "outcome_bits": null
     },
     {
       "label": "negative-one",
-      "input_display": "HSTACK(-1)",
+      "input_display": "=HSTACK(-1)",
       "outcome_kind": "array",
-      "outcome_display": "{-1.0000000000000000e0}",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_display": "{-1.0000000000000000e+0}",
+      "outcome_bits": null
     },
     {
       "label": "empty-string",
-      "input_display": "HSTACK(\"\")",
+      "input_display": "=HSTACK(\"\")",
       "outcome_kind": "array",
       "outcome_display": "{\"\"}",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "boolean-true",
-      "input_display": "HSTACK(TRUE)",
+      "input_display": "=HSTACK(TRUE)",
       "outcome_kind": "array",
       "outcome_display": "{TRUE}",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "empty-range",
-      "input_display": "HSTACK(<empty>)",
+      "input_display": "=HSTACK(B1) with B1 blank",
       "outcome_kind": "array",
-      "outcome_display": "{<empty>}",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_display": "{}",
+      "outcome_bits": null
     },
     {
       "label": "error-na",
-      "input_display": "HSTACK(#N/A)",
-      "outcome_kind": "array",
-      "outcome_display": "{#N/A}",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=HSTACK(#N/A)",
+      "outcome_kind": "error",
+      "outcome_display": "#N/A",
+      "outcome_bits": null
     },
     {
       "label": "max-double",
-      "input_display": "HSTACK(1.7976931348623157e308)",
+      "input_display": "=HSTACK(B1) with B1 1.7976931348623157E+308",
       "outcome_kind": "array",
-      "outcome_display": "{1.7976931348623157e308}",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_display": "{1.7976931348623157e+308}",
+      "outcome_bits": null
     },
     {
       "label": "min-subnormal",
-      "input_display": "HSTACK(4.9406564584124654e-324)",
+      "input_display": "=HSTACK(B1) with B1 4.9406564584124654E-324",
       "outcome_kind": "array",
-      "outcome_display": "{4.9406564584124654e-324}",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_display": "{0.0000000000000000e+0}",
+      "outcome_bits": null
     },
     {
       "label": "inline-array",
-      "input_display": "HSTACK({1,2;3,4})",
+      "input_display": "=HSTACK({1,2;3,4})",
       "outcome_kind": "array",
-      "outcome_display": "{1.0000000000000000e0,2.0000000000000000e0;3.0000000000000000e0,4.0000000000000000e0}",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_display": "{1.0000000000000000e+0,2.0000000000000000e+0;3.0000000000000000e+0,4.0000000000000000e+0}",
+      "outcome_bits": null
     },
     {
       "label": "text-numeral",
-      "input_display": "HSTACK(\"2.5\")",
+      "input_display": "=HSTACK(\"2.5\")",
       "outcome_kind": "array",
       "outcome_display": "{\"2.5\"}",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "too-few-args",
-      "input_display": "HSTACK()",
-      "outcome_kind": "refused-by-arity",
-      "outcome_display": "#VALUE!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=HSTACK()",
+      "outcome_kind": "refused",
+      "outcome_display": "Excel refuses this formula at 1..9: HSTACK: too few arguments",
+      "outcome_bits": null
     },
     {
       "label": "too-many-args",
-      "input_display": "HSTACK(1, 1, 1, 1, 1, 1, ...) [256 arguments]",
-      "outcome_kind": "refused-by-arity",
-      "outcome_display": "#VALUE!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=HSTACK(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1)",
+      "outcome_kind": "refused",
+      "outcome_display": "Excel refuses this formula at 1..518: HSTACK: too many arguments",
+      "outcome_bits": null
     }
   ],
-  "label": "OxFunc's own answers. No Excel was involved."
+  "label": "The answers of DNA Calc's own engine. No Excel was involved."
 }

@@ -294,4 +294,4 @@ Evidence:
   reference engine's kernel and argument validation, read for every statement attributed to the
   reference engine above.
 - `data/functions/FUNC.ACCRINTM.json`, `data/presence/FUNC.ACCRINTM.json`,
-  `data/battery/FUNC.ACCRINTM.json`.
+  `data/battery/FUNC.ACCRINTM.json` as of commit `fba7b32`.

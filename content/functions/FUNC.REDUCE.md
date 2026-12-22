@@ -222,7 +222,7 @@ Evidence:
 - `data/functions/FUNC.REDUCE.json` — arity 3–3, `ReductionFold` error collapse, and the
   `numerical_reduction_policy=SequentialLeftFold` semantic-kernel marker.
 - `data/presence/FUNC.REDUCE.json`.
-- `data/battery/FUNC.REDUCE.json` — every row records that the function cannot be called by the
+- `data/battery/FUNC.REDUCE.json` as of commit `fba7b32` — every row records that the function cannot be called by the
   battery runner because it requires a callable argument.
 - OxFunc `crates/oxfunc_core/src/functions/callable_helpers.rs` at commit 473efa3 — the
   `CallableBatchMode::SequentialStateful` contract and its explicit warning against reordering or

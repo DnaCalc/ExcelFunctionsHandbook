@@ -168,4 +168,4 @@ Evidence:
 - [FUNC.DATE](FUNC.DATE.md) — serial-number model, leap-year artefact, 1900/1904 systems.
 - Handbook call-model chapter [02 coercion and lifting](../model/02-coercion-and-lifting.md).
 - `data/functions/FUNC.MONTH.json`, `data/presence/FUNC.MONTH.json`,
-  `data/battery/FUNC.MONTH.json`.
+  `data/battery/FUNC.MONTH.json` as of commit `fba7b32`.

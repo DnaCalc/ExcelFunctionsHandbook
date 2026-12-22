@@ -225,4 +225,4 @@ Evidence:
 - [FUNC.DATE](FUNC.DATE.md) — the serial model and the 1900/1904 systems.
 - Handbook call-model chapter [02 coercion and lifting](../model/02-coercion-and-lifting.md).
 - `data/functions/FUNC.WEEKDAY.json`, `data/presence/FUNC.WEEKDAY.json`,
-  `data/battery/FUNC.WEEKDAY.json`.
+  `data/battery/FUNC.WEEKDAY.json` as of commit `fba7b32`.

@@ -310,4 +310,4 @@ Evidence:
 - OxFunc `crates/oxfunc_core/src/functions/depreciation_family.rs` at commit `473efa3` — the
   reference engine's rate derivation and rounding, schedule accumulation, stub-year branch,
   fractional-period interpolation and validation.
-- `data/functions/FUNC.DB.json`, `data/presence/FUNC.DB.json`, `data/battery/FUNC.DB.json`.
+- `data/functions/FUNC.DB.json`, `data/presence/FUNC.DB.json`, `data/battery/FUNC.DB.json` as of commit `fba7b32`.

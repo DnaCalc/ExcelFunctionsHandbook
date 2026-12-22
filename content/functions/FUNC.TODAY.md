@@ -208,4 +208,4 @@ Evidence:
 - [FUNC.DATE](FUNC.DATE.md) — the serial model whose value `TODAY` reports.
 - `data/functions/FUNC.TODAY.json` (the `TimeDependent` / `VolatileFull` / `ApplicationState` /
   `HostSerialized` / `TimeProvider` classification), `data/presence/FUNC.TODAY.json`,
-  `data/battery/FUNC.TODAY.json` (the declined-call rows).
+  `data/battery/FUNC.TODAY.json` as of commit `fba7b32` (the declined-call rows).

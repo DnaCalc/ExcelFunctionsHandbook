@@ -285,4 +285,4 @@ Evidence:
 - OxFunc `crates/oxfunc_core/src/functions/coupon_family.rs` and
   `crates/oxfunc_core/src/functions/day_count_common.rs` at commit `473efa3`.
 - `data/functions/FUNC.COUPDAYBS.json`, `data/presence/FUNC.COUPDAYBS.json`,
-  `data/battery/FUNC.COUPDAYBS.json`.
+  `data/battery/FUNC.COUPDAYBS.json` as of commit `fba7b32`.

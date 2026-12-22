@@ -296,4 +296,4 @@ Evidence:
 - Handbook call-model chapters [01 value universe](../model/01-value-universe.md) and
   [06 claim language](../model/06-claim-language.md).
 - `data/functions/FUNC.NETWORKDAYS.INTL.json`, `data/presence/FUNC.NETWORKDAYS.INTL.json`,
-  `data/battery/FUNC.NETWORKDAYS.INTL.json`.
+  `data/battery/FUNC.NETWORKDAYS.INTL.json` as of commit `fba7b32`.

@@ -188,4 +188,4 @@ Evidence:
 - [FUNC.TIME](FUNC.TIME.md) — the constructor, its documented range and its modulo rule.
 - Handbook call-model chapter [02 coercion and lifting](../model/02-coercion-and-lifting.md).
 - `data/functions/FUNC.TIMEVALUE.json`, `data/presence/FUNC.TIMEVALUE.json`,
-  `data/battery/FUNC.TIMEVALUE.json`.
+  `data/battery/FUNC.TIMEVALUE.json` as of commit `fba7b32`.

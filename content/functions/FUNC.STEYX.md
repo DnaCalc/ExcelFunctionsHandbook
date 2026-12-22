@@ -314,4 +314,4 @@ Evidence:
 - Handbook [Coercion and lifting](../model/02-coercion-and-lifting.md).
 - Handbook projections `data/functions/FUNC.STEYX.json` (arity, classification axes),
   `data/presence/FUNC.STEYX.json` (the shared `moment_stats_family` module) and
-  `data/battery/FUNC.STEYX.json`.
+  `data/battery/FUNC.STEYX.json` as of commit `fba7b32`.

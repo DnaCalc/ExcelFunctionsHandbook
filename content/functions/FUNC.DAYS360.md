@@ -230,4 +230,4 @@ Evidence:
 - [FUNC.DATE](FUNC.DATE.md) — the serial-number model and the 1900 artefact.
 - Handbook call-model chapter [02 coercion and lifting](../model/02-coercion-and-lifting.md).
 - `data/functions/FUNC.DAYS360.json`, `data/presence/FUNC.DAYS360.json`,
-  `data/battery/FUNC.DAYS360.json`.
+  `data/battery/FUNC.DAYS360.json` as of commit `fba7b32`.

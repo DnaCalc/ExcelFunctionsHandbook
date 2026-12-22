@@ -32,7 +32,8 @@ Read [CHARTER.md](CHARTER.md), [OPERATIONS.md](OPERATIONS.md) and the
 - `vectors/` — versioned test suites (JSONL, bits-hex, hash-manifested).
 - `content/reference/` — handbook-owned examples, versions, implementations and variants.
 - `site/` — generated static site (plus `site/mockups/` — approved design mockups).
-- `tools/` — `efh-calcfunc` (Python and Rust), `efh-site` (Rust) and `efh` (C#).
+- `tools/` — `efh-calcfunc` (Python and Rust), `efh-site` (Rust), `efh` (C#) and
+  `efh-battery` (Node).
 - `tests/` — vector runners, ratchets, determinism drills.
 - `docs/decisions/` — steward decision records (`EFH-DR-nnn`).
 - `docs/handoffs/` — outbound notes to sibling repos.

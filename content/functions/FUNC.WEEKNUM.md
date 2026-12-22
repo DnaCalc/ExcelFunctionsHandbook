@@ -236,4 +236,4 @@ Evidence:
 - [FUNC.WEEKDAY](FUNC.WEEKDAY.md) — the weekday kernel and the documented 1900 phase problem.
 - [FUNC.DATE](FUNC.DATE.md) — the serial-number model.
 - `data/functions/FUNC.WEEKNUM.json`, `data/presence/FUNC.WEEKNUM.json`,
-  `data/battery/FUNC.WEEKNUM.json`.
+  `data/battery/FUNC.WEEKNUM.json` as of commit `fba7b32`.

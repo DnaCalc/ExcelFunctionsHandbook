@@ -341,4 +341,4 @@ Evidence:
 - Handbook [Coercion and lifting](../model/02-coercion-and-lifting.md).
 - Handbook projections `data/functions/FUNC.Z.TEST.json` (signature, arity, and the
   `excel-claimed` provenance on the lift axis), `data/presence/FUNC.Z.TEST.json` and
-  `data/battery/FUNC.Z.TEST.json`.
+  `data/battery/FUNC.Z.TEST.json` as of commit `fba7b32`.

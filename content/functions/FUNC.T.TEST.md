@@ -327,4 +327,4 @@ Evidence:
 - Handbook [Coercion and lifting](../model/02-coercion-and-lifting.md).
 - Handbook projections `data/functions/FUNC.T.TEST.json` (arity, `RefsVisibleInAdapter`),
   `data/presence/FUNC.T.TEST.json` (the `statistical_tests_family` and `test_alias_family`
-  modules) and `data/battery/FUNC.T.TEST.json`.
+  modules) and `data/battery/FUNC.T.TEST.json` as of commit `fba7b32`.

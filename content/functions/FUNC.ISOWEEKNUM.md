@@ -193,4 +193,4 @@ Evidence:
   phase problem.
 - [FUNC.DATE](FUNC.DATE.md) — the serial-number model.
 - `data/functions/FUNC.ISOWEEKNUM.json`, `data/presence/FUNC.ISOWEEKNUM.json`,
-  `data/battery/FUNC.ISOWEEKNUM.json`.
+  `data/battery/FUNC.ISOWEEKNUM.json` as of commit `fba7b32`.

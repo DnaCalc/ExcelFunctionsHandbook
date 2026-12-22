@@ -293,4 +293,4 @@ Evidence:
 - Handbook chapters [02 coercion and lifting](../model/02-coercion-and-lifting.md) and
   [06 claim language](../model/06-claim-language.md).
 - `data/functions/FUNC.YEARFRAC.json`, `data/presence/FUNC.YEARFRAC.json` (the shared
-  discount/bill-pricing module), `data/battery/FUNC.YEARFRAC.json`.
+  discount/bill-pricing module), `data/battery/FUNC.YEARFRAC.json` as of commit `fba7b32`.

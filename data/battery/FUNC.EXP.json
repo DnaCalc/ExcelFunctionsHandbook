@@ -1,112 +1,94 @@
 {
-  "schema": "efh.battery/v1",
+  "schema": "efh.battery/v2",
   "function_id": "FUNC.EXP",
   "surface_name": "EXP",
   "battery_id": "EFH-B1",
-  "oxfunc_commit": "473efa37db60e565ce04241d7cedf74fb3227777",
-  "runner_version": "efh-battery/0.1.0",
-  "host": {
-    "arch": "x86_64",
-    "cpu": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
-    "os": "windows"
-  },
+  "engine_commit": "d1a8e99ee45b1ca94eaf1acfd30144df83a51b9d",
   "rows": [
     {
       "label": "zero",
-      "input_display": "EXP(0)",
+      "input_display": "=EXP(0)",
       "outcome_kind": "number",
-      "outcome_display": "1.0000000000000000e0",
-      "outcome_bits": "0x3ff0000000000000",
-      "host_scoped": true
+      "outcome_display": "1.0000000000000000e+0",
+      "outcome_bits": "0x3ff0000000000000"
     },
     {
       "label": "negative-one",
-      "input_display": "EXP(-1)",
+      "input_display": "=EXP(-1)",
       "outcome_kind": "number",
       "outcome_display": "3.6787944117144233e-1",
-      "outcome_bits": "0x3fd78b56362cef38",
-      "host_scoped": true
+      "outcome_bits": "0x3fd78b56362cef38"
     },
     {
       "label": "empty-string",
-      "input_display": "EXP(\"\")",
+      "input_display": "=EXP(\"\")",
       "outcome_kind": "error",
       "outcome_display": "#VALUE!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "boolean-true",
-      "input_display": "EXP(TRUE)",
+      "input_display": "=EXP(TRUE)",
       "outcome_kind": "number",
-      "outcome_display": "2.7182818284590451e0",
-      "outcome_bits": "0x4005bf0a8b145769",
-      "host_scoped": true
+      "outcome_display": "2.7182818284590451e+0",
+      "outcome_bits": "0x4005bf0a8b145769"
     },
     {
       "label": "empty-range",
-      "input_display": "EXP(<empty>)",
-      "outcome_kind": "error",
-      "outcome_display": "#VALUE!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=EXP(B1) with B1 blank",
+      "outcome_kind": "number",
+      "outcome_display": "1.0000000000000000e+0",
+      "outcome_bits": "0x3ff0000000000000"
     },
     {
       "label": "error-na",
-      "input_display": "EXP(#N/A)",
+      "input_display": "=EXP(#N/A)",
       "outcome_kind": "error",
       "outcome_display": "#N/A",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "max-double",
-      "input_display": "EXP(1.7976931348623157e308)",
+      "input_display": "=EXP(B1) with B1 1.7976931348623157E+308",
       "outcome_kind": "error",
       "outcome_display": "#NUM!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "min-subnormal",
-      "input_display": "EXP(4.9406564584124654e-324)",
+      "input_display": "=EXP(B1) with B1 4.9406564584124654E-324",
       "outcome_kind": "number",
-      "outcome_display": "1.0000000000000000e0",
-      "outcome_bits": "0x3ff0000000000000",
-      "host_scoped": true
+      "outcome_display": "1.0000000000000000e+0",
+      "outcome_bits": "0x3ff0000000000000"
     },
     {
       "label": "inline-array",
-      "input_display": "EXP({1,2;3,4})",
+      "input_display": "=EXP({1,2;3,4})",
       "outcome_kind": "array",
-      "outcome_display": "{2.7182818284590451e0,7.3890560989306504e0;2.0085536923187668e1,5.4598150033144236e1}",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_display": "{2.7182818284590451e+0,7.3890560989306504e+0;2.0085536923187668e+1,5.4598150033144236e+1}",
+      "outcome_bits": null
     },
     {
       "label": "text-numeral",
-      "input_display": "EXP(\"2.5\")",
+      "input_display": "=EXP(\"2.5\")",
       "outcome_kind": "number",
-      "outcome_display": "1.2182493960703473e1",
-      "outcome_bits": "0x40285d6fd931e0bb",
-      "host_scoped": true
+      "outcome_display": "1.2182493960703473e+1",
+      "outcome_bits": "0x40285d6fd931e0bb"
     },
     {
       "label": "too-few-args",
-      "input_display": "EXP()",
-      "outcome_kind": "refused-by-arity",
-      "outcome_display": "#VALUE!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=EXP()",
+      "outcome_kind": "refused",
+      "outcome_display": "Excel refuses this formula at 1..6: EXP: too few arguments",
+      "outcome_bits": null
     },
     {
       "label": "too-many-args",
-      "input_display": "EXP(1, 1)",
-      "outcome_kind": "refused-by-arity",
-      "outcome_display": "#VALUE!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=EXP(1,1)",
+      "outcome_kind": "refused",
+      "outcome_display": "Excel refuses this formula at 1..9: EXP: too many arguments",
+      "outcome_bits": null
     }
   ],
-  "label": "OxFunc's own answers. No Excel was involved."
+  "label": "The answers of DNA Calc's own engine. No Excel was involved."
 }

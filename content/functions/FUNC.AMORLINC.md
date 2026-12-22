@@ -293,4 +293,4 @@ Evidence:
   `crates/oxfunc_core/src/functions/day_count_common.rs` at commit `473efa3` — the reference
   engine's kernel, validation, period normalization and the two distinct US 30/360 routines.
 - `data/functions/FUNC.AMORLINC.json`, `data/presence/FUNC.AMORLINC.json`,
-  `data/battery/FUNC.AMORLINC.json`.
+  `data/battery/FUNC.AMORLINC.json` as of commit `fba7b32`.

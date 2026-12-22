@@ -264,4 +264,4 @@ Evidence:
 - OxFunc `crates/oxfunc_core/src/functions/coupon_family.rs` at commit `473efa3` — the reference
   engine's schedule walk, remaining-coupon count, roll-forward rule and validation.
 - `data/functions/FUNC.COUPNUM.json`, `data/presence/FUNC.COUPNUM.json`,
-  `data/battery/FUNC.COUPNUM.json`.
+  `data/battery/FUNC.COUPNUM.json` as of commit `fba7b32`.

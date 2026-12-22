@@ -1,112 +1,94 @@
 {
-  "schema": "efh.battery/v1",
+  "schema": "efh.battery/v2",
   "function_id": "FUNC.DOLLAR",
   "surface_name": "DOLLAR",
   "battery_id": "EFH-B1",
-  "oxfunc_commit": "473efa37db60e565ce04241d7cedf74fb3227777",
-  "runner_version": "efh-battery/0.1.0",
-  "host": {
-    "arch": "x86_64",
-    "cpu": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
-    "os": "windows"
-  },
+  "engine_commit": "d1a8e99ee45b1ca94eaf1acfd30144df83a51b9d",
   "rows": [
     {
       "label": "zero",
-      "input_display": "DOLLAR(0)",
-      "outcome_kind": "not-dispatchable",
-      "outcome_display": "cannot-call:requires-host-facility:composite",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=DOLLAR(0)",
+      "outcome_kind": "text",
+      "outcome_display": "$0.00",
+      "outcome_bits": null
     },
     {
       "label": "negative-one",
-      "input_display": "DOLLAR(-1)",
-      "outcome_kind": "not-dispatchable",
-      "outcome_display": "cannot-call:requires-host-facility:composite",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=DOLLAR(-1)",
+      "outcome_kind": "text",
+      "outcome_display": "-$1.00",
+      "outcome_bits": null
     },
     {
       "label": "empty-string",
-      "input_display": "DOLLAR(\"\")",
-      "outcome_kind": "not-dispatchable",
-      "outcome_display": "cannot-call:requires-host-facility:composite",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=DOLLAR(\"\")",
+      "outcome_kind": "error",
+      "outcome_display": "#VALUE!",
+      "outcome_bits": null
     },
     {
       "label": "boolean-true",
-      "input_display": "DOLLAR(TRUE)",
-      "outcome_kind": "not-dispatchable",
-      "outcome_display": "cannot-call:requires-host-facility:composite",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=DOLLAR(TRUE)",
+      "outcome_kind": "text",
+      "outcome_display": "$1.00",
+      "outcome_bits": null
     },
     {
       "label": "empty-range",
-      "input_display": "DOLLAR(<empty>)",
-      "outcome_kind": "not-dispatchable",
-      "outcome_display": "cannot-call:requires-host-facility:composite",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=DOLLAR(B1) with B1 blank",
+      "outcome_kind": "text",
+      "outcome_display": "$0.00",
+      "outcome_bits": null
     },
     {
       "label": "error-na",
-      "input_display": "DOLLAR(#N/A)",
-      "outcome_kind": "not-dispatchable",
-      "outcome_display": "cannot-call:requires-host-facility:composite",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=DOLLAR(#N/A)",
+      "outcome_kind": "error",
+      "outcome_display": "#N/A",
+      "outcome_bits": null
     },
     {
       "label": "max-double",
-      "input_display": "DOLLAR(1.7976931348623157e308)",
-      "outcome_kind": "not-dispatchable",
-      "outcome_display": "cannot-call:requires-host-facility:composite",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=DOLLAR(B1) with B1 1.7976931348623157E+308",
+      "outcome_kind": "error",
+      "outcome_display": "#VALUE!",
+      "outcome_bits": null
     },
     {
       "label": "min-subnormal",
-      "input_display": "DOLLAR(4.9406564584124654e-324)",
-      "outcome_kind": "not-dispatchable",
-      "outcome_display": "cannot-call:requires-host-facility:composite",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=DOLLAR(B1) with B1 4.9406564584124654E-324",
+      "outcome_kind": "text",
+      "outcome_display": "$0.00",
+      "outcome_bits": null
     },
     {
       "label": "inline-array",
-      "input_display": "DOLLAR({1,2;3,4})",
-      "outcome_kind": "not-dispatchable",
-      "outcome_display": "cannot-call:requires-host-facility:composite",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=DOLLAR({1,2;3,4})",
+      "outcome_kind": "array",
+      "outcome_display": "{\"$1.00\",\"$2.00\";\"$3.00\",\"$4.00\"}",
+      "outcome_bits": null
     },
     {
       "label": "text-numeral",
-      "input_display": "DOLLAR(\"2.5\")",
-      "outcome_kind": "not-dispatchable",
-      "outcome_display": "cannot-call:requires-host-facility:composite",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=DOLLAR(\"2.5\")",
+      "outcome_kind": "text",
+      "outcome_display": "$2.50",
+      "outcome_bits": null
     },
     {
       "label": "too-few-args",
-      "input_display": "DOLLAR()",
-      "outcome_kind": "not-dispatchable",
-      "outcome_display": "cannot-call:requires-host-facility:composite",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=DOLLAR()",
+      "outcome_kind": "refused",
+      "outcome_display": "Excel refuses this formula at 1..9: DOLLAR: too few arguments",
+      "outcome_bits": null
     },
     {
       "label": "too-many-args",
-      "input_display": "DOLLAR(1, 1, 1)",
-      "outcome_kind": "not-dispatchable",
-      "outcome_display": "cannot-call:requires-host-facility:composite",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=DOLLAR(1,1,1)",
+      "outcome_kind": "refused",
+      "outcome_display": "Excel refuses this formula at 1..14: DOLLAR: too many arguments",
+      "outcome_bits": null
     }
   ],
-  "label": "OxFunc's own answers. No Excel was involved."
+  "label": "The answers of DNA Calc's own engine. No Excel was involved."
 }

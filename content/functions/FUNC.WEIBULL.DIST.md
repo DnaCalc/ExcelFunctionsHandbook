@@ -349,4 +349,4 @@ Evidence:
   [Coercion and lifting](../model/02-coercion-and-lifting.md).
 - Handbook projections `data/functions/FUNC.WEIBULL.DIST.json`,
   `data/presence/FUNC.WEIBULL.DIST.json` (the shared `special_dist_family` module) and
-  `data/battery/FUNC.WEIBULL.DIST.json`.
+  `data/battery/FUNC.WEIBULL.DIST.json` as of commit `fba7b32`.

@@ -236,4 +236,4 @@ Evidence:
   reports.
 - `data/functions/FUNC.NOW.json` (the `TimeDependent` / `VolatileFull` / `ApplicationState` /
   `HostSerialized` / `TimeProvider` classification), `data/presence/FUNC.NOW.json`,
-  `data/battery/FUNC.NOW.json` (the declined-call rows).
+  `data/battery/FUNC.NOW.json` as of commit `fba7b32` (the declined-call rows).

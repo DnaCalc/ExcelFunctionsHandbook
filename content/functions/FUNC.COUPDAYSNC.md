@@ -301,4 +301,4 @@ Evidence:
   [06 claim language](../model/06-claim-language.md).
 - OxFunc `crates/oxfunc_core/src/functions/coupon_family.rs` at commit `473efa3`.
 - `data/functions/FUNC.COUPDAYSNC.json`, `data/presence/FUNC.COUPDAYSNC.json`,
-  `data/battery/FUNC.COUPDAYSNC.json`.
+  `data/battery/FUNC.COUPDAYSNC.json` as of commit `fba7b32`.

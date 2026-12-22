@@ -518,16 +518,13 @@ mod tests {
         let s = r.get("f16-battery.schema.json").unwrap();
         // surface_name emitted BEFORE function_id, which the schema orders the other way.
         let bad = serde_json::json!({
-            "schema": "efh.battery/v1",
+            "schema": "efh.battery/v2",
             "surface_name": "PMT",
             "function_id": "FUNC.PMT",
             "battery_id": "EFH-B1",
-            "oxfunc_commit": "x",
-            "oxfunc_tree_clean": true,
-            "runner_version": "v",
-            "host": { "arch": "x86-64", "cpu": "c", "os": "o" },
+            "engine_commit": "0123456789012345678901234567890123456789",
             "rows": [],
-            "label": "OxFunc's own answers. No Excel was involved."
+            "label": "The answers of DNA Calc's own engine. No Excel was involved."
         });
         let f = s.validate(&bad);
         assert!(

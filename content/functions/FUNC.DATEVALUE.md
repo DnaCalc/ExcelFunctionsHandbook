@@ -285,4 +285,4 @@ Evidence:
 - Handbook call-model chapter [02 coercion and lifting](../model/02-coercion-and-lifting.md), whose
   open question about the locale-dependent text recognizer this function embodies.
 - `data/functions/FUNC.DATEVALUE.json`, `data/presence/FUNC.DATEVALUE.json`,
-  `data/battery/FUNC.DATEVALUE.json`.
+  `data/battery/FUNC.DATEVALUE.json` as of commit `fba7b32`.

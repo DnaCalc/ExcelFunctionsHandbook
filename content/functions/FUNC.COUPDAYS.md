@@ -376,4 +376,4 @@ Evidence:
 - OxFunc `crates/oxfunc_core/src/functions/coupon_family.rs` at commit `473efa3` — the reference
   engine's per-basis period-length table, the actual/actual anchor fork, and validation.
 - `data/functions/FUNC.COUPDAYS.json`, `data/presence/FUNC.COUPDAYS.json`,
-  `data/battery/FUNC.COUPDAYS.json`.
+  `data/battery/FUNC.COUPDAYS.json` as of commit `fba7b32`.

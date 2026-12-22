@@ -370,5 +370,5 @@ Evidence:
   wearing formats, and the presentation-hint model that keeps formatting out of value identity.
 - Handbook projections `data/functions/FUNC.TEXT.json` (classification: locale-profile
   dependency, composite surface dependency), `data/presence/FUNC.TEXT.json` (implementing
-  modules and the `BUG-FUNC-028` defect stream), and `data/battery/FUNC.TEXT.json` (rows
+  modules and the `BUG-FUNC-028` defect stream), and `data/battery/FUNC.TEXT.json` as of commit `fba7b32` (rows
   reported as not dispatchable without a host facility).

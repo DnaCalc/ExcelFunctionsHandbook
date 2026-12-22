@@ -377,4 +377,4 @@ Evidence:
   engine's schedule generation, month-end anchoring, roll-forward rule and validation, read for
   every statement attributed to the reference engine above.
 - `data/functions/FUNC.COUPNCD.json`, `data/presence/FUNC.COUPNCD.json`,
-  `data/battery/FUNC.COUPNCD.json`.
+  `data/battery/FUNC.COUPNCD.json` as of commit `fba7b32`.

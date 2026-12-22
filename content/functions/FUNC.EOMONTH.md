@@ -208,4 +208,4 @@ Evidence:
   Source of the last-day-of-February caveat quoted above.
 - [FUNC.DATE](FUNC.DATE.md) — serial model, the day-underflow rule and the leap-year artefact.
 - `data/functions/FUNC.EOMONTH.json`, `data/presence/FUNC.EOMONTH.json`,
-  `data/battery/FUNC.EOMONTH.json`.
+  `data/battery/FUNC.EOMONTH.json` as of commit `fba7b32`.

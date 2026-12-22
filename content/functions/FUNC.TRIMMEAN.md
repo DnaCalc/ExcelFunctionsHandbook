@@ -311,4 +311,4 @@ Evidence:
 - Handbook projections `data/functions/FUNC.TRIMMEAN.json` (arity, the aggregate dual coercion
   policy, and the `excel-claimed` provenance on the by-index lift axis),
   `data/presence/FUNC.TRIMMEAN.json` (the shared `moment_stats_family` module) and
-  `data/battery/FUNC.TRIMMEAN.json`.
+  `data/battery/FUNC.TRIMMEAN.json` as of commit `fba7b32`.

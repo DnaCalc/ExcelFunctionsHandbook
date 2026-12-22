@@ -311,4 +311,4 @@ Evidence:
 - OxFunc `crates/oxfunc_core/src/functions/depreciation_family.rs` at commit `473efa3` — the
   shared declining-interval kernel, the no-switch flag, the clamp, the fractional-period
   proration and the validation rules attributed to the reference engine above.
-- `data/functions/FUNC.DDB.json`, `data/presence/FUNC.DDB.json`, `data/battery/FUNC.DDB.json`.
+- `data/functions/FUNC.DDB.json`, `data/presence/FUNC.DDB.json`, `data/battery/FUNC.DDB.json` as of commit `fba7b32`.

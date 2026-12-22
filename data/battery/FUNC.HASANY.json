@@ -1,0 +1,94 @@
+{
+  "schema": "efh.battery/v2",
+  "function_id": "FUNC.HASANY",
+  "surface_name": "HASANY",
+  "battery_id": "EFH-B1",
+  "engine_commit": "d1a8e99ee45b1ca94eaf1acfd30144df83a51b9d",
+  "rows": [
+    {
+      "label": "zero",
+      "input_display": "=HASANY(0,0)",
+      "outcome_kind": "error",
+      "outcome_display": "#NAME?",
+      "outcome_bits": null
+    },
+    {
+      "label": "negative-one",
+      "input_display": "=HASANY(-1,-1)",
+      "outcome_kind": "error",
+      "outcome_display": "#NAME?",
+      "outcome_bits": null
+    },
+    {
+      "label": "empty-string",
+      "input_display": "=HASANY(\"\",\"\")",
+      "outcome_kind": "error",
+      "outcome_display": "#NAME?",
+      "outcome_bits": null
+    },
+    {
+      "label": "boolean-true",
+      "input_display": "=HASANY(TRUE,TRUE)",
+      "outcome_kind": "error",
+      "outcome_display": "#NAME?",
+      "outcome_bits": null
+    },
+    {
+      "label": "empty-range",
+      "input_display": "=HASANY(B1,B1) with B1 blank",
+      "outcome_kind": "error",
+      "outcome_display": "#NAME?",
+      "outcome_bits": null
+    },
+    {
+      "label": "error-na",
+      "input_display": "=HASANY(#N/A,#N/A)",
+      "outcome_kind": "error",
+      "outcome_display": "#NAME?",
+      "outcome_bits": null
+    },
+    {
+      "label": "max-double",
+      "input_display": "=HASANY(B1,B1) with B1 1.7976931348623157E+308",
+      "outcome_kind": "error",
+      "outcome_display": "#NAME?",
+      "outcome_bits": null
+    },
+    {
+      "label": "min-subnormal",
+      "input_display": "=HASANY(B1,B1) with B1 4.9406564584124654E-324",
+      "outcome_kind": "error",
+      "outcome_display": "#NAME?",
+      "outcome_bits": null
+    },
+    {
+      "label": "inline-array",
+      "input_display": "=HASANY({1,2;3,4},{1,2;3,4})",
+      "outcome_kind": "error",
+      "outcome_display": "#NAME?",
+      "outcome_bits": null
+    },
+    {
+      "label": "text-numeral",
+      "input_display": "=HASANY(\"2.5\",\"2.5\")",
+      "outcome_kind": "error",
+      "outcome_display": "#NAME?",
+      "outcome_bits": null
+    },
+    {
+      "label": "too-few-args",
+      "input_display": "=HASANY(1)",
+      "outcome_kind": "error",
+      "outcome_display": "#NAME?",
+      "outcome_bits": null
+    },
+    {
+      "label": "too-many-args",
+      "input_display": "=HASANY(1,1,1)",
+      "outcome_kind": "error",
+      "outcome_display": "#NAME?",
+      "outcome_bits": null
+    }
+  ],
+  "label": "The answers of DNA Calc's own engine. No Excel was involved."
+}

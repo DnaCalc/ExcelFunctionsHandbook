@@ -4,6 +4,8 @@ Usage (from the Handbook root, sibling checkouts of OxFunc and OxFunc-Evidence b
     python -I tools/efh-environments/harvest.py ../OxFunc <DnaCalc>/migration/evidence/oxfunc-smart-fuzzer.json harvest.json
     python -I tools/efh-environments/seed.py harvest.json
 
+OxFunc is archived: see harvest.py for making its folder again.
+
 Deterministic for a fixed harvest and fixed commits of the three repositories. Writes one file per
 function with readings or a sensitivity, and removes nothing else. The seed is a starting point:
 after it, F19 records are curated content and later evidence is added to them, not regenerated.

@@ -247,7 +247,7 @@ Evidence:
   transient placeholders are classified).
 - Handbook `content/model/03-call-pipeline.md` (host interaction and the boundary between
   function semantics and engine obligations).
-- Handbook `data/battery/FUNC.RTD.json` — the uniform battery record, every row
+- Handbook `data/battery/FUNC.RTD.json` as of commit `fba7b32` — the uniform battery record, every row
   `cannot-call:nondeterministic-by-declaration:external-event-dependent`.
 - Handbook `data/functions/FUNC.RTD.json` — signature, arity 3–255, and the
   `ExternalEventDependent` / `ExternalProvider` / `HostSerialized` / `VolatileContextual`

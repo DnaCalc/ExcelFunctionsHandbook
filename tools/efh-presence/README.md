@@ -8,6 +8,7 @@ cargo run --release -- [--oxfunc DIR] [--functions DIR] [--out DIR] [--commit SH
 ```
 
 Defaults: `--oxfunc ../../../OxFunc`, `--functions ../../data/functions`, `--out ../../data/presence`.
+OxFunc is archived: pass `--oxfunc` a clone of https://github.com/DnaCalc/OxFunc.
 
 Standalone crate: **not** a workspace member, **no** dependencies, **no** `oxfunc_core` path
 dependency. A cold `cargo build --release` takes under ten seconds and a full scan of

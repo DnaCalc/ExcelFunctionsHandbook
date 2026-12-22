@@ -279,4 +279,4 @@ Evidence:
   Source of the `days` truncation rule and of the contrasting error conditions.
 - Handbook call-model chapter [01 value universe](../model/01-value-universe.md).
 - `data/functions/FUNC.WORKDAY.INTL.json`, `data/presence/FUNC.WORKDAY.INTL.json`,
-  `data/battery/FUNC.WORKDAY.INTL.json`.
+  `data/battery/FUNC.WORKDAY.INTL.json` as of commit `fba7b32`.

@@ -14,6 +14,9 @@ Accepted as Excel readings:
     capture_provenance, a capture_provenance.json or run rollup beside it, a build<NNNNN> file name
     (W109), or DnaCalc's folder label (migration/evidence/oxfunc-smart-fuzzer.json).
 
+OxFunc is archived, and its working folder is gone: clone https://github.com/DnaCalc/OxFunc
+and restore its smart-fuzzer/cache and runs into it with CalcFunc-Evidence's archive-evidence.py.
+
 Usage: python -I harvest.py <OxFunc root> <DnaCalc labels json> <out.json>
 Output: per function and environment the distinct inputs read, first/last date and source files;
 every input read under two builds with its results (overlap_detail); same-environment conflicts.

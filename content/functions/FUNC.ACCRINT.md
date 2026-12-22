@@ -384,4 +384,4 @@ Evidence for every row: [`content/evidence/environments/FUNC.ACCRINT.json`](../.
   reference engine's kernel, argument validation and schedule reconstruction, read for the
   behaviour attributed to the reference engine above.
 - `data/functions/FUNC.ACCRINT.json`, `data/presence/FUNC.ACCRINT.json`,
-  `data/battery/FUNC.ACCRINT.json`.
+  `data/battery/FUNC.ACCRINT.json` as of commit `fba7b32`.

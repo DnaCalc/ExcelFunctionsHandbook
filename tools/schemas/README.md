@@ -33,7 +33,7 @@ measured **2.6 s**.
 | `f2-presence.schema.json` | F2 | `data/` | `data/presence/*.json` | `tools/efh-presence` (T2, Rust) | §2.6 lines 298–332 |
 | `f2i-presence-index.schema.json` | F2i | `data/` | `data/presence/index.json` | `tools/efh-presence` (T2, Rust) | §2.2 line 122 — **no field table exists** |
 | `f3-axis-vocabulary.schema.json` | F3 | `data/` | `data/axes/vocabulary.json` | `tools/efh-ingest` (T3, Rust) | §2.7 lines 336–338 → D1 §2.3 |
-| `f16-battery.schema.json` | F16 | `data/` | `data/battery/*.json` | `tools/efh-battery` (T7, Rust) | §2.9 lines 378–404 |
+| `f16-battery.schema.json` | F16 | `data/` | `data/battery/*.json` | `tools/efh-battery` (T7, Node) | §2.9 lines 378–404 |
 | `f18-localization.schema.json` | F18 | `data/` | `data/localization/microsoft-support-function-index.json` | `tools/efh-ingest` (T3, Rust) | Handbook localization completeness extension; CHARTER 1.2–1.3 |
 | `f4-axis-glossary.schema.json` | F4 | `content/` | `content/model/axis-glossary.json` | T10 curation | §2.7 lines 340–345 → D1 §2.4 |
 | `f5-evidence-record.schema.json` | F5 | `content/` | `content/evidence/records/*.json` | `tools/efh/evidence-import` (T4, C#) | §2.5 lines 183–259 |

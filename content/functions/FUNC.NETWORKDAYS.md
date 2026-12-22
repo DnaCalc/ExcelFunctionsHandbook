@@ -223,4 +223,4 @@ Evidence:
 - Handbook call-model chapters [01 value universe](../model/01-value-universe.md) and
   [03 call pipeline](../model/03-call-pipeline.md).
 - `data/functions/FUNC.NETWORKDAYS.json`, `data/presence/FUNC.NETWORKDAYS.json`,
-  `data/battery/FUNC.NETWORKDAYS.json`.
+  `data/battery/FUNC.NETWORKDAYS.json` as of commit `fba7b32`.

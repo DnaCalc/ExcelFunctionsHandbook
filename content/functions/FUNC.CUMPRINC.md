@@ -370,4 +370,4 @@ Evidence for every row: [`content/evidence/environments/FUNC.CUMPRINC.json`](../
 - OxFunc `crates/oxfunc_core/src/functions/cumulative_finance_family.rs` at commit `473efa3` —
   the reference engine's payment kernel, balance recurrence, summation order and validation.
 - `data/functions/FUNC.CUMPRINC.json`, `data/presence/FUNC.CUMPRINC.json`,
-  `data/battery/FUNC.CUMPRINC.json`.
+  `data/battery/FUNC.CUMPRINC.json` as of commit `fba7b32`.

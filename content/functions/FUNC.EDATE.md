@@ -207,4 +207,4 @@ Evidence:
 - Handbook chapter [06 claim language](../model/06-claim-language.md), rule 5 (documentation and
   behaviour shown side by side rather than harmonized).
 - `data/functions/FUNC.EDATE.json`, `data/presence/FUNC.EDATE.json`,
-  `data/battery/FUNC.EDATE.json`.
+  `data/battery/FUNC.EDATE.json` as of commit `fba7b32`.

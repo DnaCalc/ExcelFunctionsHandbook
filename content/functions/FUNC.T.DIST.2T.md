@@ -292,4 +292,4 @@ Evidence:
   Boost.Math `ibeta` / `ibetac`.
 - Handbook [Coercion and lifting](../model/02-coercion-and-lifting.md).
 - Handbook projections `data/functions/FUNC.T.DIST.2T.json`, `data/presence/FUNC.T.DIST.2T.json`
-  and `data/battery/FUNC.T.DIST.2T.json`.
+  and `data/battery/FUNC.T.DIST.2T.json` as of commit `fba7b32`.

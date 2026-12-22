@@ -328,4 +328,4 @@ Evidence:
   [06 claim language](../model/06-claim-language.md).
 - OxFunc `crates/oxfunc_core/src/functions/coupon_family.rs` at commit `473efa3`.
 - `data/functions/FUNC.COUPPCD.json` (the projected description quoted above),
-  `data/presence/FUNC.COUPPCD.json`, `data/battery/FUNC.COUPPCD.json`.
+  `data/presence/FUNC.COUPPCD.json`, `data/battery/FUNC.COUPPCD.json` as of commit `fba7b32`.

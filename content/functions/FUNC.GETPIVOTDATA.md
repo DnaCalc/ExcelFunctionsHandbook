@@ -259,7 +259,7 @@ Evidence:
   requirement that dates and times be serial numbers or `DATE`/`TIME` results, the three
   `#REF!` conditions, and the automatic-generation behaviour with its **PivotTable Analyze ▸
   Options ▸ Generate GetPivotData** toggle). Retrieved for this page.
-- Handbook `data/battery/FUNC.GETPIVOTDATA.json` — every probe row
+- Handbook `data/battery/FUNC.GETPIVOTDATA.json` as of commit `fba7b32` — every probe row
   `cannot-call:not-in-reference-catalog`.
 - Handbook `data/presence/FUNC.GETPIVOTDATA.json` — no implementing module, hence no family.
 - Handbook `content/model/03-call-pipeline.md` (the boundary between function semantics and

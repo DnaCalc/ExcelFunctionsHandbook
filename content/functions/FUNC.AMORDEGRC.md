@@ -346,4 +346,4 @@ Evidence:
   `crates/oxfunc_core/src/functions/day_count_common.rs` at commit `473efa3` — the reference
   engine's coefficient bands, validation, rounding and the two distinct US 30/360 routines.
 - `data/functions/FUNC.AMORDEGRC.json`, `data/presence/FUNC.AMORDEGRC.json`,
-  `data/battery/FUNC.AMORDEGRC.json`.
+  `data/battery/FUNC.AMORDEGRC.json` as of commit `fba7b32`.

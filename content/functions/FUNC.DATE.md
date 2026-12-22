@@ -324,6 +324,6 @@ Evidence:
   [02 coercion and lifting](../model/02-coercion-and-lifting.md),
   [03 call pipeline](../model/03-call-pipeline.md) — for the value kinds, coercion rules and
   publication stage this page refers to rather than restates.
-- `data/functions/FUNC.DATE.json`, `data/presence/FUNC.DATE.json`, `data/battery/FUNC.DATE.json` —
+- `data/functions/FUNC.DATE.json`, `data/presence/FUNC.DATE.json`, `data/battery/FUNC.DATE.json` as of commit `fba7b32` —
   the projected identity, implementation-presence and reference-engine battery data rendered
   elsewhere on this page.

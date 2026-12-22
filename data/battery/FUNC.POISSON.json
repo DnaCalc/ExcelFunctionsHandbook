@@ -1,112 +1,94 @@
 {
-  "schema": "efh.battery/v1",
+  "schema": "efh.battery/v2",
   "function_id": "FUNC.POISSON",
   "surface_name": "POISSON",
   "battery_id": "EFH-B1",
-  "oxfunc_commit": "473efa37db60e565ce04241d7cedf74fb3227777",
-  "runner_version": "efh-battery/0.1.0",
-  "host": {
-    "arch": "x86_64",
-    "cpu": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
-    "os": "windows"
-  },
+  "engine_commit": "d1a8e99ee45b1ca94eaf1acfd30144df83a51b9d",
   "rows": [
     {
       "label": "zero",
-      "input_display": "POISSON(0, 0, 0)",
+      "input_display": "=POISSON(0,0,0)",
       "outcome_kind": "number",
-      "outcome_display": "1.0000000000000000e0",
-      "outcome_bits": "0x3ff0000000000000",
-      "host_scoped": true
+      "outcome_display": "1.0000000000000000e+0",
+      "outcome_bits": "0x3ff0000000000000"
     },
     {
       "label": "negative-one",
-      "input_display": "POISSON(-1, -1, -1)",
+      "input_display": "=POISSON(-1,-1,-1)",
       "outcome_kind": "error",
       "outcome_display": "#NUM!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "empty-string",
-      "input_display": "POISSON(\"\", \"\", \"\")",
+      "input_display": "=POISSON(\"\",\"\",\"\")",
       "outcome_kind": "error",
       "outcome_display": "#VALUE!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "boolean-true",
-      "input_display": "POISSON(TRUE, TRUE, TRUE)",
+      "input_display": "=POISSON(TRUE,TRUE,TRUE)",
       "outcome_kind": "number",
-      "outcome_display": "7.3575888234288467e-1",
-      "outcome_bits": "0x3fe78b56362cef38",
-      "host_scoped": true
+      "outcome_display": "7.3575888234288478e-1",
+      "outcome_bits": "0x3fe78b56362cef39"
     },
     {
       "label": "empty-range",
-      "input_display": "POISSON(<empty>, <empty>, <empty>)",
-      "outcome_kind": "error",
-      "outcome_display": "#VALUE!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=POISSON(B1,B1,B1) with B1 blank",
+      "outcome_kind": "number",
+      "outcome_display": "1.0000000000000000e+0",
+      "outcome_bits": "0x3ff0000000000000"
     },
     {
       "label": "error-na",
-      "input_display": "POISSON(#N/A, #N/A, #N/A)",
+      "input_display": "=POISSON(#N/A,#N/A,#N/A)",
       "outcome_kind": "error",
       "outcome_display": "#N/A",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "max-double",
-      "input_display": "POISSON(1.7976931348623157e308, 1.7976931348623157e308, 1.7976931348623157e308)",
-      "outcome_kind": "not-dispatchable",
-      "outcome_display": "no-answer:timed-out-in-reference-engine",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=POISSON(B1,B1,B1) with B1 1.7976931348623157E+308",
+      "outcome_kind": "number",
+      "outcome_display": "5.0000000000000000e-1",
+      "outcome_bits": "0x3fe0000000000000"
     },
     {
       "label": "min-subnormal",
-      "input_display": "POISSON(4.9406564584124654e-324, 4.9406564584124654e-324, 4.9406564584124654e-324)",
+      "input_display": "=POISSON(B1,B1,B1) with B1 4.9406564584124654E-324",
       "outcome_kind": "number",
-      "outcome_display": "1.0000000000000000e0",
-      "outcome_bits": "0x3ff0000000000000",
-      "host_scoped": true
+      "outcome_display": "1.0000000000000000e+0",
+      "outcome_bits": "0x3ff0000000000000"
     },
     {
       "label": "inline-array",
-      "input_display": "POISSON({1,2;3,4}, {1,2;3,4}, {1,2;3,4})",
+      "input_display": "=POISSON({1,2;3,4},{1,2;3,4},{1,2;3,4})",
       "outcome_kind": "array",
-      "outcome_display": "{7.3575888234288467e-1,6.7667641618306351e-1;6.4723188878223126e-1,6.2883693517987349e-1}",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_display": "{7.3575888234288478e-1,6.7667641618306340e-1;6.4723188878223126e-1,6.2883693517987349e-1}",
+      "outcome_bits": null
     },
     {
       "label": "text-numeral",
-      "input_display": "POISSON(\"2.5\", \"2.5\", \"2.5\")",
-      "outcome_kind": "number",
-      "outcome_display": "5.4381311588332948e-1",
-      "outcome_bits": "0x3fe166eac37b5a2e",
-      "host_scoped": true
+      "input_display": "=POISSON(\"2.5\",\"2.5\",\"2.5\")",
+      "outcome_kind": "error",
+      "outcome_display": "#VALUE!",
+      "outcome_bits": null
     },
     {
       "label": "too-few-args",
-      "input_display": "POISSON(1, 1)",
-      "outcome_kind": "refused-by-arity",
-      "outcome_display": "#VALUE!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=POISSON(1,1)",
+      "outcome_kind": "refused",
+      "outcome_display": "Excel refuses this formula at 1..13: POISSON: too few arguments",
+      "outcome_bits": null
     },
     {
       "label": "too-many-args",
-      "input_display": "POISSON(1, 1, 1, 1)",
-      "outcome_kind": "refused-by-arity",
-      "outcome_display": "#VALUE!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=POISSON(1,1,1,1)",
+      "outcome_kind": "refused",
+      "outcome_display": "Excel refuses this formula at 1..17: POISSON: too many arguments",
+      "outcome_bits": null
     }
   ],
-  "label": "OxFunc's own answers. No Excel was involved."
+  "label": "The answers of DNA Calc's own engine. No Excel was involved."
 }

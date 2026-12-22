@@ -1,0 +1,94 @@
+{
+  "schema": "efh.battery/v2",
+  "function_id": "FUNC.ECMA.CEILING",
+  "surface_name": "ECMA.CEILING",
+  "battery_id": "EFH-B1",
+  "engine_commit": "d1a8e99ee45b1ca94eaf1acfd30144df83a51b9d",
+  "rows": [
+    {
+      "label": "zero",
+      "input_display": "=ECMA.CEILING(0,0)",
+      "outcome_kind": "number",
+      "outcome_display": "0.0000000000000000e+0",
+      "outcome_bits": "0x0000000000000000"
+    },
+    {
+      "label": "negative-one",
+      "input_display": "=ECMA.CEILING(-1,-1)",
+      "outcome_kind": "number",
+      "outcome_display": "-1.0000000000000000e+0",
+      "outcome_bits": "0xbff0000000000000"
+    },
+    {
+      "label": "empty-string",
+      "input_display": "=ECMA.CEILING(\"\",\"\")",
+      "outcome_kind": "error",
+      "outcome_display": "#VALUE!",
+      "outcome_bits": null
+    },
+    {
+      "label": "boolean-true",
+      "input_display": "=ECMA.CEILING(TRUE,TRUE)",
+      "outcome_kind": "number",
+      "outcome_display": "1.0000000000000000e+0",
+      "outcome_bits": "0x3ff0000000000000"
+    },
+    {
+      "label": "empty-range",
+      "input_display": "=ECMA.CEILING(B1,B1) with B1 blank",
+      "outcome_kind": "number",
+      "outcome_display": "0.0000000000000000e+0",
+      "outcome_bits": "0x0000000000000000"
+    },
+    {
+      "label": "error-na",
+      "input_display": "=ECMA.CEILING(#N/A,#N/A)",
+      "outcome_kind": "error",
+      "outcome_display": "#N/A",
+      "outcome_bits": null
+    },
+    {
+      "label": "max-double",
+      "input_display": "=ECMA.CEILING(B1,B1) with B1 1.7976931348623157E+308",
+      "outcome_kind": "number",
+      "outcome_display": "1.7976931348623157e+308",
+      "outcome_bits": "0x7fefffffffffffff"
+    },
+    {
+      "label": "min-subnormal",
+      "input_display": "=ECMA.CEILING(B1,B1) with B1 4.9406564584124654E-324",
+      "outcome_kind": "number",
+      "outcome_display": "0.0000000000000000e+0",
+      "outcome_bits": "0x0000000000000000"
+    },
+    {
+      "label": "inline-array",
+      "input_display": "=ECMA.CEILING({1,2;3,4},{1,2;3,4})",
+      "outcome_kind": "array",
+      "outcome_display": "{1.0000000000000000e+0,2.0000000000000000e+0;3.0000000000000000e+0,4.0000000000000000e+0}",
+      "outcome_bits": null
+    },
+    {
+      "label": "text-numeral",
+      "input_display": "=ECMA.CEILING(\"2.5\",\"2.5\")",
+      "outcome_kind": "number",
+      "outcome_display": "2.5000000000000000e+0",
+      "outcome_bits": "0x4004000000000000"
+    },
+    {
+      "label": "too-few-args",
+      "input_display": "=ECMA.CEILING(1)",
+      "outcome_kind": "refused",
+      "outcome_display": "Excel refuses this formula at 1..16: ECMA.CEILING: too few arguments",
+      "outcome_bits": null
+    },
+    {
+      "label": "too-many-args",
+      "input_display": "=ECMA.CEILING(1,1,1)",
+      "outcome_kind": "refused",
+      "outcome_display": "Excel refuses this formula at 1..20: ECMA.CEILING: too many arguments",
+      "outcome_bits": null
+    }
+  ],
+  "label": "The answers of DNA Calc's own engine. No Excel was involved."
+}

@@ -182,4 +182,4 @@ Evidence:
   <https://learn.microsoft.com/en-us/office/troubleshoot/excel/wrongly-assumes-1900-is-leap-year>.
 - [FUNC.DATE](FUNC.DATE.md) — the serial-number model and the 1900/1904 systems.
 - Handbook call-model chapter [02 coercion and lifting](../model/02-coercion-and-lifting.md).
-- `data/functions/FUNC.DAY.json`, `data/presence/FUNC.DAY.json`, `data/battery/FUNC.DAY.json`.
+- `data/functions/FUNC.DAY.json`, `data/presence/FUNC.DAY.json`, `data/battery/FUNC.DAY.json` as of commit `fba7b32`.

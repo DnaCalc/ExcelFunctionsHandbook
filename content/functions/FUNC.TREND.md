@@ -349,4 +349,4 @@ Evidence:
 - Handbook [The value universe](../model/01-value-universe.md) and
   [Coercion and lifting](../model/02-coercion-and-lifting.md).
 - Handbook projections `data/functions/FUNC.TREND.json`, `data/presence/FUNC.TREND.json` (the
-  shared `regression_forecast_family` module) and `data/battery/FUNC.TREND.json`.
+  shared `regression_forecast_family` module) and `data/battery/FUNC.TREND.json` as of commit `fba7b32`.

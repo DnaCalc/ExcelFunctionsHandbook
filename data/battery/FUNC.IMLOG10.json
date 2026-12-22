@@ -1,112 +1,94 @@
 {
-  "schema": "efh.battery/v1",
+  "schema": "efh.battery/v2",
   "function_id": "FUNC.IMLOG10",
   "surface_name": "IMLOG10",
   "battery_id": "EFH-B1",
-  "oxfunc_commit": "473efa37db60e565ce04241d7cedf74fb3227777",
-  "runner_version": "efh-battery/0.1.0",
-  "host": {
-    "arch": "x86_64",
-    "cpu": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
-    "os": "windows"
-  },
+  "engine_commit": "d1a8e99ee45b1ca94eaf1acfd30144df83a51b9d",
   "rows": [
     {
       "label": "zero",
-      "input_display": "IMLOG10(0)",
+      "input_display": "=IMLOG10(0)",
       "outcome_kind": "error",
       "outcome_display": "#NUM!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "negative-one",
-      "input_display": "IMLOG10(-1)",
+      "input_display": "=IMLOG10(-1)",
       "outcome_kind": "text",
       "outcome_display": "1.36437635384184i",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "empty-string",
-      "input_display": "IMLOG10(\"\")",
+      "input_display": "=IMLOG10(\"\")",
       "outcome_kind": "error",
       "outcome_display": "#NUM!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "boolean-true",
-      "input_display": "IMLOG10(TRUE)",
+      "input_display": "=IMLOG10(TRUE)",
       "outcome_kind": "error",
       "outcome_display": "#VALUE!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "empty-range",
-      "input_display": "IMLOG10(<empty>)",
+      "input_display": "=IMLOG10(B1) with B1 blank",
       "outcome_kind": "error",
       "outcome_display": "#NUM!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "error-na",
-      "input_display": "IMLOG10(#N/A)",
+      "input_display": "=IMLOG10(#N/A)",
       "outcome_kind": "error",
       "outcome_display": "#N/A",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "max-double",
-      "input_display": "IMLOG10(1.7976931348623157e308)",
+      "input_display": "=IMLOG10(B1) with B1 1.7976931348623157E+308",
       "outcome_kind": "text",
       "outcome_display": "308.254715559917",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "min-subnormal",
-      "input_display": "IMLOG10(4.9406564584124654e-324)",
-      "outcome_kind": "text",
-      "outcome_display": "-323.306215343116",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=IMLOG10(B1) with B1 4.9406564584124654E-324",
+      "outcome_kind": "error",
+      "outcome_display": "#NUM!",
+      "outcome_bits": null
     },
     {
       "label": "inline-array",
-      "input_display": "IMLOG10({1,2;3,4})",
+      "input_display": "=IMLOG10({1,2;3,4})",
       "outcome_kind": "array",
       "outcome_display": "{\"0\",\"0.301029995663981\";\"0.477121254719662\",\"0.602059991327962\"}",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "text-numeral",
-      "input_display": "IMLOG10(\"2.5\")",
+      "input_display": "=IMLOG10(\"2.5\")",
       "outcome_kind": "text",
       "outcome_display": "0.397940008672038",
-      "outcome_bits": null,
-      "host_scoped": false
+      "outcome_bits": null
     },
     {
       "label": "too-few-args",
-      "input_display": "IMLOG10()",
-      "outcome_kind": "refused-by-arity",
-      "outcome_display": "#VALUE!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=IMLOG10()",
+      "outcome_kind": "refused",
+      "outcome_display": "Excel refuses this formula at 1..10: IMLOG10: too few arguments",
+      "outcome_bits": null
     },
     {
       "label": "too-many-args",
-      "input_display": "IMLOG10(1, 1)",
-      "outcome_kind": "refused-by-arity",
-      "outcome_display": "#VALUE!",
-      "outcome_bits": null,
-      "host_scoped": false
+      "input_display": "=IMLOG10(1,1)",
+      "outcome_kind": "refused",
+      "outcome_display": "Excel refuses this formula at 1..13: IMLOG10: too many arguments",
+      "outcome_bits": null
     }
   ],
-  "label": "OxFunc's own answers. No Excel was involved."
+  "label": "The answers of DNA Calc's own engine. No Excel was involved."
 }
