@@ -3,7 +3,7 @@
   "function_id": "FUNC.GETPIVOTDATA",
   "surface_name": "GETPIVOTDATA",
   "battery_id": "EFH-B1",
-  "engine_commit": "d1a8e99ee45b1ca94eaf1acfd30144df83a51b9d",
+  "engine_commit": "60d96e8ec68054949b1fc1f63603760fed582fa2",
   "rows": [
     {
       "label": "zero",
@@ -36,8 +36,8 @@
     {
       "label": "empty-range",
       "input_display": "=GETPIVOTDATA(B1,B1) with B1 blank",
-      "outcome_kind": "error",
-      "outcome_display": "#N/A",
+      "outcome_kind": "refused",
+      "outcome_display": "function fault in GETPIVOTDATA: Excel's result is not modelled for argument 1",
       "outcome_bits": null
     },
     {
@@ -50,15 +50,15 @@
     {
       "label": "max-double",
       "input_display": "=GETPIVOTDATA(B1,B1) with B1 1.7976931348623157E+308",
-      "outcome_kind": "error",
-      "outcome_display": "#N/A",
+      "outcome_kind": "refused",
+      "outcome_display": "function fault in GETPIVOTDATA: Excel's result is not modelled for argument 1",
       "outcome_bits": null
     },
     {
       "label": "min-subnormal",
       "input_display": "=GETPIVOTDATA(B1,B1) with B1 4.9406564584124654E-324",
-      "outcome_kind": "error",
-      "outcome_display": "#N/A",
+      "outcome_kind": "refused",
+      "outcome_display": "function fault in GETPIVOTDATA: Excel's result is not modelled for argument 1",
       "outcome_bits": null
     },
     {
