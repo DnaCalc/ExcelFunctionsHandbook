@@ -1,4 +1,5 @@
 mod checks;
+mod excel_hangs;
 mod implementation;
 mod markdown;
 mod reference;

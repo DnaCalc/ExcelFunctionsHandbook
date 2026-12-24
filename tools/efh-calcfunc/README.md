@@ -36,3 +36,11 @@ entries the catalogue does not describe, and the policy group of each. A catalog
 always overrides it, so a function that lands changes state without an edit.
 
 The eight implementation states are matches, close, differs, refuses, deferred, host, unmeasured and absent ("Not in Excel"). Host-route tests and traces are cited separately from the answer bank and workbook counts; the import fixture supplies separate case totals, while add-in callbacks and real-time protocol observations retain their own scope. The workbook tally combines the plain and `XLFN.` labels for each function. Source extraction follows the shared catalogue's stable family and member IDs to the attached kernels. When `problem-functions.json` lists bank failures for a function whose `witness-status.tsv` row matches every row, the status table wins and the script prints a note.
+
+## Formulas that hang or crash Excel
+
+`python tools/efh-calcfunc/excel_hangs.py --dnacalc PATH --commit SHA` copies DnaCalc's list of them,
+`crates/calc-func/excel-hangs.json`, to `data/excel-hangs.json`. It has a pin of its own, because new readings come
+between two runs of `regenerate.py`. The page `excel-hangs/index.html` and the entries under Quirks on the function
+pages are made from it; the text around the cases is `content/excel-hangs/EXCEL-HANGS.md`. The formulas and cells of the
+cases that end Excel are left out of the copy.

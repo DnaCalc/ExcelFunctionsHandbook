@@ -1,5 +1,5 @@
 use crate::{
-    checks, implementation, implementation::CalcFunc, markdown::Renderer, reference, util::*,
+    checks, excel_hangs, implementation, implementation::CalcFunc, markdown::Renderer, reference, util::*,
 };
 use regex::Regex;
 use serde_json::{json, Value};
@@ -426,6 +426,9 @@ fn generate(repo: &Path, out: &Path, input: &Inputs) -> Result<(), String> {
             docs.push((src, dest, title));
         }
     }
+    let hangs = excel_hangs::load(repo)?;
+    routes.insert(excel_hangs::SOURCE.into(), excel_hangs::DEST.into());
+    routes.insert("data/excel-hangs.json".into(), "api/excel-hangs.json".into());
     let series = json(&repo.join("content/lastbit/series.json"))?;
     let mut episodes = Vec::new();
     for entry in series["entries"].as_array().ok_or("series.json: entries")? {
@@ -489,7 +492,7 @@ fn generate(repo: &Path, out: &Path, input: &Inputs) -> Result<(), String> {
             std::fs::copy(&path, target).map_err(|e| e.to_string())?;
         }
     }
-    write(out, "llms.txt", "# The Handbook of Excel Functions\n\nCanonical open reference for Excel functions and operators.\n\n- Catalogue: https://handbook.dnacalc.com/api/index.json\n- Function page: https://handbook.dnacalc.com/functions/ROUND.html\n- Stable function JSON: https://handbook.dnacalc.com/api/functions/FUNC.ROUND.json\n- Schema: https://handbook.dnacalc.com/api/function-reference.schema.json\n- Evaluation: POST https://handbook.dnacalc.com/api/eval with {\"formula\":\"=ROUND(1.005,2)\"}\n- Contributions: POST https://handbook.dnacalc.com/api/contributions\n\nReplace ROUND with the case-sensitive function name, including dots; use operator IDs such as OP_ADD. All catalogue IDs resolve. JSON contains section_order, sections (Markdown), try_it, versions (Excel build and platform), implementations (language and suite), variants (difference, error_bound, onecalc_udf, and for recorded Excel environments excel_build_range, cpu, state, code and evidence), implementation_state (what we conclude about our own Rust, with counts) and sources. Pinned source snapshots use flavour excel-compatibility-candidate and suite null until admitted against a published Handbook suite. Empty lists mean no records, not proof of identical behaviour. OneCalc results are not Excel measurements. API errors and engine refusals must be preserved.\n")?;
+    write(out, "llms.txt", "# The Handbook of Excel Functions\n\nCanonical open reference for Excel functions and operators.\n\n- Catalogue: https://handbook.dnacalc.com/api/index.json\n- Function page: https://handbook.dnacalc.com/functions/ROUND.html\n- Stable function JSON: https://handbook.dnacalc.com/api/functions/FUNC.ROUND.json\n- Formulas that hang or crash Excel, do not send them to a live Excel: https://handbook.dnacalc.com/api/excel-hangs.json\n- Schema: https://handbook.dnacalc.com/api/function-reference.schema.json\n- Evaluation: POST https://handbook.dnacalc.com/api/eval with {\"formula\":\"=ROUND(1.005,2)\"}\n- Contributions: POST https://handbook.dnacalc.com/api/contributions\n\nReplace ROUND with the case-sensitive function name, including dots; use operator IDs such as OP_ADD. All catalogue IDs resolve. JSON contains section_order, sections (Markdown), try_it, versions (Excel build and platform), implementations (language and suite), variants (difference, error_bound, onecalc_udf, and for recorded Excel environments excel_build_range, cpu, state, code and evidence), implementation_state (what we conclude about our own Rust, with counts) and sources. Pinned source snapshots use flavour excel-compatibility-candidate and suite null until admitted against a published Handbook suite. Empty lists mean no records, not proof of identical behaviour. OneCalc results are not Excel measurements. API errors and engine refusals must be preserved.\n")?;
     write(
         out,
         "api/function-reference.schema.json",
@@ -560,8 +563,11 @@ fn generate(repo: &Path, out: &Path, input: &Inputs) -> Result<(), String> {
         output(out, dest, title, &body)?;
     }
     for f in &input.functions {
-        function_page(repo, out, input, f, &mut r)?;
+        function_page(repo, out, input, &hangs, f, &mut r)?;
     }
+    let prose = r.render(excel_hangs::SOURCE, excel_hangs::DEST, &read(&repo.join(excel_hangs::SOURCE))?, false);
+    output(out, excel_hangs::DEST, excel_hangs::TITLE, &excel_hangs::page(&hangs, &prose))?;
+    write(out, "api/excel-hangs.json", &serde_json::to_string_pretty(&excel_hangs::api(&hangs)).unwrap())?;
     note_pages(out, input, &mut r)?;
     function_index(repo, out, input)?;
     search_index(repo, out, input)?;
@@ -634,6 +640,7 @@ fn function_page(
     repo: &Path,
     out: &Path,
     input: &Inputs,
+    hangs: &[Value],
     f: &Value,
     r: &mut Renderer,
 ) -> Result<(), String> {
@@ -690,6 +697,7 @@ fn function_page(
             html += &r.render(&src, &dest, s(&record["sections"][key]), false);
         }
         if key == "quirks" {
+            html += &excel_hangs::of_function(hangs, name, &dest);
             for note in record["notes"].as_array().into_iter().flatten() {
                 html += &reader_note(note, &dest);
             }
@@ -1046,7 +1054,7 @@ fn render_note(note: &Value, dest: &str, r: &mut Renderer) -> String {
 
 fn note_pages(out: &Path, input: &Inputs, r: &mut Renderer) -> Result<(), String> {
     let dest = "notes/index.html";
-    let mut h=String::from("<p class=\"eyebrow\">Function notes</p><h1>Where Excel's answer is inaccurate</h1><p>Recorded calls with the mathematical value beside Excel's answer. Each note states the capture build and machine, the input route, and the evidence; missing capture information stays explicit.</p>");
+    let mut h=String::from("<p class=\"eyebrow\">Function notes</p><h1>Where Excel's answer is inaccurate</h1><p>Recorded calls with the mathematical value beside Excel's answer. Each note states the capture build and machine, the input route, and the evidence; missing capture information stays explicit.</p><p>Formulas that give no answer at all have <a href=\"../excel-hangs/index.html\">their own page</a>.</p>");
     h+=&format!("<p>{} notes, attached to {} distinct entries in the {ENTRIES}-entry catalogue. {RECONCILIATION}.</p>",input.notes.len(),input.notes.iter().flat_map(|n|n["functions"].as_array().unwrap().iter().map(s)).collect::<BTreeSet<_>>().len());
     h+="<div class=\"table-scroll\" role=\"region\" aria-label=\"Excel and mathematical answers\" tabindex=\"0\"><table><thead><tr><th scope=\"col\">Note / call</th><th scope=\"col\">Excel</th><th scope=\"col\">Correct value</th></tr></thead><tbody>";
     for n in input
@@ -1336,7 +1344,7 @@ fn homepage(
             );
         }
     }
-    h+="</div><section class=\"card audience\"><h2>For engine builders, auditors, and the numerically curious</h2><p>Start with a function's call signature, read the recorded surprises, or follow the research behind an algorithm.</p><p><a href=\"notes/index.html\">Where Excel's answer is inaccurate</a> · <a href=\"lastbit/index.html\">The Last Bit</a></p>";
+    h+="</div><section class=\"card audience\"><h2>For engine builders, auditors, and the numerically curious</h2><p>Start with a function's call signature, read the recorded surprises, or follow the research behind an algorithm.</p><p><a href=\"notes/index.html\">Where Excel's answer is inaccurate</a> · <a href=\"excel-hangs/index.html\">Formulas that hang or crash Excel</a> · <a href=\"lastbit/index.html\">The Last Bit</a></p>";
     if let Some((_, dest, title, label)) = episodes.first() {
         h += &format!(
             "<p>{} <span class=\"small\">{label}</span></p>",
