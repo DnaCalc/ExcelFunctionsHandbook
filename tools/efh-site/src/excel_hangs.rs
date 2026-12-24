@@ -69,6 +69,7 @@ fn cells(case: &Value) -> String {
 
 fn reading(reading: &Value) -> String {
     let what = match (s(&reading["outcome"]), reading["limit_seconds"].as_f64()) {
+        ("answered", _) if reading["seconds"].is_null() => "answered".to_owned(),
         ("answered", _) => format!("answered in {} s", reading["seconds"]),
         ("excel-ended", _) => "Excel ended".to_owned(),
         ("not-calculated", _) => "given up, not calculated".to_owned(),
