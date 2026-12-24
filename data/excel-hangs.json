@@ -2,7 +2,7 @@
  "schema": "efh.excel-hangs/v1",
  "source": {
   "repository": "DnaCalc",
-  "commit": "e34dd7367e6ab819145d7e84c17c2ca6a5e11adc",
+  "commit": "1c472be5adc46e0b7dd291791460d2f97ec1e704",
   "path": "crates/calc-func/excel-hangs.json"
  },
  "cases": [
@@ -53,7 +53,7 @@
     "SORTBY"
    ],
    "outcome": "excel-ended",
-   "status": "repeated",
+   "status": "preliminary",
    "pattern": "SORTBY of 24 rows by three keys that mix numbers, texts, logicals, blanks and error values. The first key holds numbers that differ only past the 15th digit; which of these matters is not known.",
    "answers_nearby": [
     "shorter tables and single keys of the same kinds of value, in thousands of other questions"
@@ -72,8 +72,8 @@
      "date": "2026-12-24",
      "excel": "16.0.20625.20232",
      "how": "typing it into a plain Excel, in safe mode without add-ins",
-     "note": "typing it gave a right answer, and that same Excel ended on it later; one run",
-     "outcome": "excel-ended"
+     "note": "right answers in two runs of about 80 calculations each. An earlier run, on slightly different cells, gave right answers and then ended Excel once; it has not been confirmed",
+     "outcome": "answered"
     },
     {
      "date": "2026-12-24",
@@ -161,6 +161,14 @@
      "limit_seconds": 230,
      "note": "targets -1 and -24; -0.5 none in 60 s; nearby targets answered in milliseconds in between",
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-24",
+     "excel": "16.0.20625.20232",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "limit_seconds": 300,
+     "note": "one core busy, and the window did not respond",
+     "outcome": "no-answer"
     }
    ]
   },
@@ -210,8 +218,9 @@
      "date": "2026-12-24",
      "excel": "16.0.20625.20232",
      "how": "typing it into a plain Excel, in safe mode without add-ins",
-     "note": "one core busy, and the Esc key had no effect",
-     "outcome": "no-answer"
+     "note": "one core busy; the window still answered, but the Esc key had no effect",
+     "outcome": "no-answer",
+     "limit_seconds": 300
     }
    ]
   },
@@ -239,6 +248,14 @@
      "how": "service, alone",
      "limit_seconds": 120,
      "note": "(230.0000000000001, -2^53) and (1.9E+302, -3.2E-9)",
+     "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-24",
+     "excel": "16.0.20625.20232",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "limit_seconds": 300,
+     "note": "one core busy",
      "outcome": "no-answer"
     }
    ]
@@ -322,6 +339,14 @@
      "how": "service, alone",
      "limit_seconds": 20,
      "note": "the limit in beta, between two adjacent numbers",
+     "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-24",
+     "excel": "16.0.20625.20232",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "limit_seconds": 300,
+     "note": "one core busy",
      "outcome": "no-answer"
     }
    ]
@@ -654,7 +679,7 @@
     "RANDARRAY"
    ],
    "outcome": "no-answer",
-   "status": "repeated",
+   "status": "preliminary",
    "formula": "=RANDARRAY(4,1,0,2^-1000)",
    "pattern": "Decimal random numbers with min and max closer together than about 1E-301, for example 0 and 2^-1000, or 0 and the smallest number a formula can calculate.",
    "answers_nearby": [
@@ -679,6 +704,14 @@
      "limit_seconds": 20,
      "note": "0 to 2^-1000, 0 to 2^-1022 and -2^-1022 to 0",
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-24",
+     "excel": "16.0.20625.20232",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "outcome": "answered",
+     "seconds": 0.3,
+     "note": "one run"
     }
    ]
   },

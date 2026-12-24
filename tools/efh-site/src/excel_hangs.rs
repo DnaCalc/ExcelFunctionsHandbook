@@ -148,7 +148,7 @@ pub fn of_function(cases: &[Value], name: &str, dest: &str) -> String {
         let words = OUTCOMES.iter().find(|(outcome, ..)| case["outcome"] == *outcome).map_or("", |outcome| outcome.3);
         // A plain Excel, or a second asking, has not shown these to fail.
         let words = if case["outcome"] == "excel-ended" && case["status"] != "repeated" { "Crashed Excel in some of our runs." } else { words };
-        let sure = if status(case) == "Repeated" { "" } else { " Seen only once or in passing, so our test setup may be the cause." };
+        let sure = if status(case) == "Repeated" { "" } else { " Seen only once or in passing, or not confirmed in a plain Excel, so our test setup may be the cause." };
         format!(
             "<section class=\"note\"><h3>{words}</h3><p>{} {}{sure} <a href=\"{}#{}\">The full record</a></p></section>",
             esc(s(&case["pattern"])), esc(s(&case["avoid"])), esc(&relative(dest, DEST)), s(&case["id"])
