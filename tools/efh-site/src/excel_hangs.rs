@@ -146,6 +146,8 @@ pub fn of_function(cases: &[Value], name: &str, dest: &str) -> String {
     let mine = cases.iter().filter(|case| texts(&case["functions"]).contains(&name));
     mine.map(|case| {
         let words = OUTCOMES.iter().find(|(outcome, ..)| case["outcome"] == *outcome).map_or("", |outcome| outcome.3);
+        // A plain Excel, or a second asking, has not shown these to fail.
+        let words = if case["outcome"] == "excel-ended" && case["status"] != "repeated" { "Crashed Excel in some of our runs." } else { words };
         let sure = if status(case) == "Repeated" { "" } else { " Seen only once or in passing, so our test setup may be the cause." };
         format!(
             "<section class=\"note\"><h3>{words}</h3><p>{} {}{sure} <a href=\"{}#{}\">The full record</a></p></section>",
@@ -173,7 +175,8 @@ mod tests {
             assert!(html.contains(&format!("id=\"{}\"", s(&case["id"]))));
             assert!(case["outcome"] != "excel-ended" || case["formula"].is_null() && case["cells"].is_null());
         }
-        assert!(of_function(&cases, "UNIQUE", "functions/UNIQUE.html").contains("Can crash Excel."));
+        assert!(of_function(&cases, "PIVOTBY", "functions/PIVOTBY.html").contains("Can crash Excel."));
+        assert!(of_function(&cases, "UNIQUE", "functions/UNIQUE.html").contains("Crashed Excel in some of our runs."));
         assert!(of_function(&cases, "SUM", "functions/SUM.html").is_empty());
     }
 

@@ -2,7 +2,7 @@
  "schema": "efh.excel-hangs/v1",
  "source": {
   "repository": "DnaCalc",
-  "commit": "afd922f373eeae01b7590a4913d71b6a1b667802",
+  "commit": "0df29c99662fe6ae3d50970fb95a5a03c24ee560",
   "path": "crates/calc-func/excel-hangs.json"
  },
  "cases": [
@@ -13,14 +13,14 @@
     "UNIQUE"
    ],
    "outcome": "excel-ended",
-   "status": "repeated",
+   "status": "preliminary",
    "pattern": "UNIQUE by rows over a table of 22 to 24 rows and 4 columns whose first two columns mix numbers, texts, logicals, blanks and error values. The arguments by_col and exactly_once make no difference.",
    "answers_nearby": [
     "rows 1 to 12 alone, and rows 13 to 24 alone",
     "each of the four columns alone, with exactly_once"
    ],
    "avoid": "Clear or replace the error values in the table first, for example with IFERROR, and give UNIQUE columns of one kind of value.",
-   "likely_cause": "SORTBY fails in the same way, which points to one sorting routine used by both. Not proved.",
+   "likely_cause": "The same data was answered at once in a plain Excel, so the data alone is not enough. What else it takes is not known: chance, how our service puts the cells in, or what that Excel had done before. SORTBY fails in the same way, which points to one sorting routine used by both. Not proved.",
    "readings": [
     {
      "date": "2026-12-23",
@@ -28,6 +28,14 @@
      "how": "service",
      "note": "eight questions in five minutes; Windows recorded eight EXCEL.EXE access violations (0xc0000005) in the same minutes",
      "outcome": "excel-ended"
+    },
+    {
+     "date": "2026-12-24",
+     "excel": "16.0.20625.20232",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "note": "with the right rows",
+     "seconds": 0.5,
+     "outcome": "answered"
     }
    ]
   },
@@ -38,13 +46,13 @@
     "SORTBY"
    ],
    "outcome": "excel-ended",
-   "status": "repeated",
+   "status": "preliminary",
    "pattern": "SORTBY of 24 rows by three keys that mix numbers, texts, logicals, blanks and error values. The first key holds numbers that differ only past the 15th digit; which of these matters is not known.",
    "answers_nearby": [
     "shorter tables and single keys of the same kinds of value, in thousands of other questions"
    ],
    "avoid": "Clear or replace the error values in the key columns first, and round computed keys, for example with ROUND.",
-   "likely_cause": "UNIQUE fails in the same way, which points to one sorting routine used by both. Not proved.",
+   "likely_cause": "The same data was answered at once in a plain Excel, so the data alone is not enough. What else it takes is not known: chance, how our service puts the cells in, or what that Excel had done before. UNIQUE fails in the same way, which points to one sorting routine used by both. Not proved.",
    "readings": [
     {
      "date": "2026-12-23",
@@ -52,6 +60,13 @@
      "how": "service",
      "note": "three questions in half a minute; three EXCEL.EXE access violations (0xc0000005)",
      "outcome": "excel-ended"
+    },
+    {
+     "date": "2026-12-24",
+     "excel": "16.0.20625.20232",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "seconds": 0.5,
+     "outcome": "answered"
     }
    ]
   },
@@ -175,6 +190,13 @@
      "how": "service, alone",
      "limit_seconds": 20,
      "note": "GAMMADIST, alpha 1.87E+26, twice",
+     "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-24",
+     "excel": "16.0.20625.20232",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "note": "one core busy, and the Esc key had no effect",
      "outcome": "no-answer"
     }
    ]
@@ -535,6 +557,13 @@
      "how": "service, alone",
      "note": "from 20 to 22 December with LEN, FIND and TEXTSPLIT; Windows recorded the same fault each time",
      "outcome": "excel-ended"
+    },
+    {
+     "date": "2026-12-24",
+     "excel": "16.0.20625.20232",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "note": "ended 11.5 s after Enter with the same fault raised in an Office library; Excel started itself again and ended in the same place 16 s later",
+     "outcome": "excel-ended"
     }
    ]
   },
@@ -558,6 +587,13 @@
      "excel": "16.0.20625.20232",
      "how": "service, alone",
      "note": "three such formulas, each alone; Windows recorded five integer divisions by zero (0xc0000094) in EXCEL.EXE in the same two minutes",
+     "outcome": "excel-ended"
+    },
+    {
+     "date": "2026-12-24",
+     "excel": "16.0.20625.20232",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "note": "ended within 6 s with the same integer division by zero",
      "outcome": "excel-ended"
     }
    ]
