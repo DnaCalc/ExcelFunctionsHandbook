@@ -2,7 +2,7 @@
  "schema": "efh.excel-hangs/v1",
  "source": {
   "repository": "DnaCalc",
-  "commit": "1c472be5adc46e0b7dd291791460d2f97ec1e704",
+  "commit": "acc1cecbbd707ee285bc574a25b1523d19cff808",
   "path": "crates/calc-func/excel-hangs.json"
  },
  "cases": [
@@ -53,7 +53,7 @@
     "SORTBY"
    ],
    "outcome": "excel-ended",
-   "status": "preliminary",
+   "status": "repeated",
    "pattern": "SORTBY of 24 rows by three keys that mix numbers, texts, logicals, blanks and error values. The first key holds numbers that differ only past the 15th digit; which of these matters is not known.",
    "answers_nearby": [
     "shorter tables and single keys of the same kinds of value, in thousands of other questions"
@@ -72,8 +72,8 @@
      "date": "2026-12-24",
      "excel": "16.0.20625.20232",
      "how": "typing it into a plain Excel, in safe mode without add-ins",
-     "note": "right answers in two runs of about 80 calculations each. An earlier run, on slightly different cells, gave right answers and then ended Excel once; it has not been confirmed",
-     "outcome": "answered"
+     "note": "in repeated runs, each time after right answers; in other runs it went on answering",
+     "outcome": "excel-ended"
     },
     {
      "date": "2026-12-24",
