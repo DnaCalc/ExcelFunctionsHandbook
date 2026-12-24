@@ -1,48 +1,46 @@
 {
-  "status_sha256": "94381c49dc48a9725bf45705b16b50461ab3752e2f0711c6823fbe4dd4feb194",
+  "status_sha256": "b09771bd351b38f5a93651e5efdfeb625cd388f4e84efce21851f11a7586a490",
   "functions": {
     "ABS": {
       "matched": 1302,
       "trace_rows": 1302
     },
     "ACCRINT": {
-      "matched": 146688,
-      "trace_rows": 146688
+      "matched": 156290,
+      "other_mismatch": 10,
+      "trace_rows": 156300
     },
     "ACCRINTM": {
-      "matched": 3612,
-      "trace_rows": 3612
+      "matched": 3667,
+      "trace_rows": 3667
     },
     "ACOS": {
-      "last_bit": 1,
-      "matched": 13961,
+      "matched": 13962,
       "trace_rows": 13962
     },
     "ACOSH": {
-      "matched": 5730,
-      "trace_rows": 5730
+      "matched": 5745,
+      "trace_rows": 5745
     },
     "ACOT": {
-      "matched": 16924,
-      "trace_rows": 16924
+      "matched": 16929,
+      "trace_rows": 16929
     },
     "ACOTH": {
-      "last_bit": 2,
-      "matched": 269994,
-      "trace_rows": 269996
+      "matched": 270010,
+      "trace_rows": 270010
     },
     "ADDRESS": {
       "matched": 1284,
       "trace_rows": 1284
     },
     "AGGREGATE": {
-      "matched": 5600,
-      "refused": 147,
+      "matched": 5747,
       "trace_rows": 5747
     },
     "AMORDEGRC": {
-      "matched": 2957,
-      "trace_rows": 2957
+      "matched": 2984,
+      "trace_rows": 2984
     },
     "AMORLINC": {
       "matched": 4354,
@@ -53,24 +51,23 @@
       "trace_rows": 1210
     },
     "ARABIC": {
-      "matched": 2115,
-      "trace_rows": 2115
+      "matched": 2116,
+      "trace_rows": 2116
     },
     "AREAS": {
       "matched": 3075,
       "trace_rows": 3075
     },
     "ARRAYTOTEXT": {
-      "matched": 3300,
-      "trace_rows": 3300
+      "matched": 3311,
+      "trace_rows": 3311
     },
     "ASC": {
       "matched": 2090,
       "trace_rows": 2090
     },
     "ASIN": {
-      "last_bit": 1,
-      "matched": 21609,
+      "matched": 21610,
       "trace_rows": 21610
     },
     "ASINH": {
@@ -78,22 +75,20 @@
       "trace_rows": 4534
     },
     "ATAN": {
-      "last_bit": 1,
-      "matched": 181408,
-      "trace_rows": 181409
+      "matched": 181450,
+      "trace_rows": 181450
     },
     "ATAN2": {
-      "last_bit": 2,
-      "matched": 2744,
-      "trace_rows": 2746
+      "matched": 3691,
+      "trace_rows": 3691
     },
     "ATANH": {
       "matched": 22008,
       "trace_rows": 22008
     },
     "AVEDEV": {
-      "matched": 1212,
-      "trace_rows": 1212
+      "matched": 1214,
+      "trace_rows": 1214
     },
     "AVERAGE": {
       "matched": 1222,
@@ -120,50 +115,36 @@
       "trace_rows": 3560
     },
     "BESSELI": {
-      "matched": 1365,
-      "trace_rows": 1365
+      "matched": 1378,
+      "trace_rows": 1378
     },
     "BESSELJ": {
-      "larger_numeric": 1,
-      "last_bit": 7,
-      "matched": 3795,
-      "trace_rows": 3803
+      "matched": 4474,
+      "trace_rows": 4474
     },
     "BESSELK": {
       "matched": 1236,
       "trace_rows": 1236
     },
     "BESSELY": {
-      "larger_numeric": 2,
-      "last_bit": 52,
-      "matched": 2847,
-      "trace_rows": 2901
+      "matched": 3100,
+      "trace_rows": 3100
     },
     "BETA.DIST": {
-      "larger_numeric": 45,
-      "last_bit": 1082,
-      "matched": 1695,
-      "trace_rows": 2822
+      "matched": 30899,
+      "trace_rows": 30899
     },
     "BETA.INV": {
-      "larger_numeric": 34,
-      "last_bit": 213,
-      "matched": 4081,
-      "other_mismatch": 18,
-      "trace_rows": 4346
+      "matched": 8016,
+      "trace_rows": 8016
     },
     "BETADIST": {
-      "larger_numeric": 16,
-      "last_bit": 90,
-      "matched": 4533,
-      "trace_rows": 4639
+      "matched": 17360,
+      "trace_rows": 17360
     },
     "BETAINV": {
-      "larger_numeric": 27,
-      "last_bit": 200,
-      "matched": 4160,
-      "other_mismatch": 24,
-      "trace_rows": 4411
+      "matched": 6090,
+      "trace_rows": 6090
     },
     "BIN2DEC": {
       "matched": 1347,
@@ -178,24 +159,20 @@
       "trace_rows": 2757
     },
     "BINOM.DIST": {
-      "larger_numeric": 4,
-      "last_bit": 19,
-      "matched": 70326,
-      "trace_rows": 70349
+      "matched": 80434,
+      "trace_rows": 80434
     },
     "BINOM.DIST.RANGE": {
-      "matched": 1224,
-      "trace_rows": 1224
+      "matched": 6743,
+      "trace_rows": 6743
     },
     "BINOM.INV": {
-      "matched": 2308,
-      "trace_rows": 2308
+      "matched": 2468,
+      "trace_rows": 2468
     },
     "BINOMDIST": {
-      "larger_numeric": 21,
-      "last_bit": 21,
-      "matched": 2889,
-      "trace_rows": 2931
+      "matched": 4986,
+      "trace_rows": 4986
     },
     "BITAND": {
       "matched": 5989,
@@ -226,8 +203,8 @@
       "trace_rows": 1362
     },
     "CEILING.PRECISE": {
-      "matched": 1335,
-      "trace_rows": 1335
+      "matched": 1336,
+      "trace_rows": 1336
     },
     "CELL": {
       "matched": 2862,
@@ -238,62 +215,48 @@
       "trace_rows": 1056
     },
     "CHIDIST": {
-      "larger_numeric": 1,
-      "last_bit": 46,
-      "matched": 3194,
-      "trace_rows": 3241
+      "matched": 3555,
+      "trace_rows": 3555
     },
     "CHIINV": {
-      "larger_numeric": 30,
-      "last_bit": 598,
-      "matched": 3661,
-      "other_mismatch": 4,
-      "trace_rows": 4293
+      "matched": 5919,
+      "trace_rows": 5919
     },
     "CHISQ.DIST": {
-      "larger_numeric": 5,
-      "last_bit": 58,
-      "matched": 4213,
-      "trace_rows": 4276
+      "matched": 4364,
+      "trace_rows": 4364
     },
     "CHISQ.DIST.RT": {
-      "larger_numeric": 3,
-      "last_bit": 35,
-      "matched": 2821,
-      "trace_rows": 2859
+      "matched": 3029,
+      "trace_rows": 3029
     },
     "CHISQ.INV": {
-      "larger_numeric": 12,
-      "last_bit": 438,
-      "matched": 2453,
-      "trace_rows": 2903
+      "matched": 3794,
+      "trace_rows": 3794
     },
     "CHISQ.INV.RT": {
-      "larger_numeric": 24,
-      "last_bit": 584,
-      "matched": 3576,
-      "other_mismatch": 7,
-      "trace_rows": 4191
+      "matched": 5444,
+      "trace_rows": 5444
     },
     "CHISQ.TEST": {
-      "matched": 2860,
-      "trace_rows": 2860
+      "matched": 2878,
+      "trace_rows": 2878
     },
     "CHITEST": {
-      "matched": 2853,
-      "trace_rows": 2853
+      "matched": 2906,
+      "trace_rows": 2906
     },
     "CHOOSE": {
       "matched": 4316,
       "trace_rows": 4316
     },
     "CHOOSECOLS": {
-      "matched": 3000,
-      "trace_rows": 3000
+      "matched": 3002,
+      "trace_rows": 3002
     },
     "CHOOSEROWS": {
-      "matched": 3000,
-      "trace_rows": 3000
+      "matched": 3010,
+      "trace_rows": 3010
     },
     "CLEAN": {
       "matched": 2082,
@@ -320,50 +283,40 @@
       "trace_rows": 40991
     },
     "COMPLEX": {
-      "matched": 10654,
-      "other_mismatch": 40,
-      "trace_rows": 10694
+      "matched": 10958,
+      "trace_rows": 10958
     },
     "CONCAT": {
-      "matched": 2900,
-      "other_mismatch": 5,
-      "trace_rows": 2905
+      "matched": 3178,
+      "trace_rows": 3178
     },
     "CONCATENATE": {
-      "matched": 2891,
-      "other_mismatch": 6,
-      "trace_rows": 2897
+      "matched": 3093,
+      "trace_rows": 3093
     },
     "CONFIDENCE": {
-      "larger_numeric": 1,
-      "last_bit": 304,
-      "matched": 2605,
-      "trace_rows": 2910
+      "matched": 2914,
+      "trace_rows": 2914
     },
     "CONFIDENCE.NORM": {
-      "larger_numeric": 4,
-      "last_bit": 321,
-      "matched": 2591,
-      "trace_rows": 2916
+      "matched": 2923,
+      "trace_rows": 2923
     },
     "CONFIDENCE.T": {
-      "larger_numeric": 28,
-      "last_bit": 48,
-      "matched": 4206,
-      "trace_rows": 4282
+      "matched": 4379,
+      "trace_rows": 4379
     },
     "CONVERT": {
-      "matched": 33972,
-      "trace_rows": 33972
+      "matched": 42374,
+      "trace_rows": 42374
     },
     "CORREL": {
-      "matched": 2853,
-      "trace_rows": 2853
+      "matched": 2855,
+      "trace_rows": 2855
     },
     "COS": {
-      "last_bit": 33,
-      "matched": 3651,
-      "trace_rows": 3684
+      "matched": 3728,
+      "trace_rows": 3728
     },
     "COSH": {
       "matched": 33550,
@@ -374,8 +327,7 @@
       "trace_rows": 2130
     },
     "COTH": {
-      "last_bit": 3,
-      "matched": 40238,
+      "matched": 40241,
       "trace_rows": 40241
     },
     "COUNT": {
@@ -403,24 +355,24 @@
       "trace_rows": 5584
     },
     "COUPDAYS": {
-      "matched": 5584,
-      "trace_rows": 5584
+      "matched": 5591,
+      "trace_rows": 5591
     },
     "COUPDAYSNC": {
-      "matched": 5584,
-      "trace_rows": 5584
+      "matched": 5591,
+      "trace_rows": 5591
     },
     "COUPNCD": {
-      "matched": 5584,
-      "trace_rows": 5584
+      "matched": 5589,
+      "trace_rows": 5589
     },
     "COUPNUM": {
       "matched": 5584,
       "trace_rows": 5584
     },
     "COUPPCD": {
-      "matched": 5584,
-      "trace_rows": 5584
+      "matched": 5590,
+      "trace_rows": 5590
     },
     "COVAR": {
       "matched": 2855,
@@ -435,17 +387,16 @@
       "trace_rows": 2850
     },
     "CRITBINOM": {
-      "matched": 1420,
-      "trace_rows": 1420
+      "matched": 1423,
+      "trace_rows": 1423
     },
     "CSC": {
-      "matched": 2136,
-      "trace_rows": 2136
+      "matched": 2148,
+      "trace_rows": 2148
     },
     "CSCH": {
-      "last_bit": 1,
-      "matched": 33305,
-      "trace_rows": 33306
+      "matched": 33308,
+      "trace_rows": 33308
     },
     "CUBEKPIMEMBER": {
       "matched": 4294,
@@ -476,20 +427,20 @@
       "trace_rows": 4246
     },
     "CUMIPMT": {
-      "matched": 4393,
-      "trace_rows": 4393
+      "matched": 4421,
+      "trace_rows": 4421
     },
     "CUMPRINC": {
-      "matched": 3541,
-      "trace_rows": 3541
+      "matched": 3569,
+      "trace_rows": 3569
     },
     "DATE": {
       "matched": 22250,
       "trace_rows": 22250
     },
     "DATEDIF": {
-      "matched": 2914,
-      "trace_rows": 2914
+      "matched": 3270,
+      "trace_rows": 3270
     },
     "DATEVALUE": {
       "matched": 2263,
@@ -508,12 +459,12 @@
       "trace_rows": 9565
     },
     "DAYS360": {
-      "matched": 4564,
-      "trace_rows": 4564
+      "matched": 20377,
+      "trace_rows": 20377
     },
     "DB": {
-      "matched": 2034,
-      "trace_rows": 2034
+      "matched": 2079,
+      "trace_rows": 2079
     },
     "DBCS": {
       "matched": 2101,
@@ -528,8 +479,8 @@
       "trace_rows": 5676
     },
     "DDB": {
-      "matched": 1761,
-      "trace_rows": 1761
+      "matched": 1763,
+      "trace_rows": 1763
     },
     "DEC2BIN": {
       "matched": 4807,
@@ -544,8 +495,8 @@
       "trace_rows": 4807
     },
     "DECIMAL": {
-      "matched": 1230,
-      "trace_rows": 1230
+      "matched": 1231,
+      "trace_rows": 1231
     },
     "DEGREES": {
       "matched": 1227,
@@ -556,16 +507,16 @@
       "trace_rows": 1092
     },
     "DEVSQ": {
-      "matched": 23106,
-      "trace_rows": 23106
+      "matched": 23111,
+      "trace_rows": 23111
     },
     "DGET": {
       "matched": 5668,
       "trace_rows": 5668
     },
     "DISC": {
-      "matched": 2400,
-      "trace_rows": 2400
+      "matched": 2440,
+      "trace_rows": 2440
     },
     "DMAX": {
       "matched": 5671,
@@ -576,16 +527,16 @@
       "trace_rows": 5672
     },
     "DOLLAR": {
-      "matched": 2176,
-      "trace_rows": 2176
+      "matched": 2178,
+      "trace_rows": 2178
     },
     "DOLLARDE": {
-      "matched": 4847,
-      "trace_rows": 4847
+      "matched": 4849,
+      "trace_rows": 4849
     },
     "DOLLARFR": {
-      "matched": 3641,
-      "trace_rows": 3641
+      "matched": 3709,
+      "trace_rows": 3709
     },
     "DPRODUCT": {
       "matched": 5680,
@@ -593,7 +544,8 @@
     },
     "DROP": {
       "matched": 2400,
-      "trace_rows": 2400
+      "other_mismatch": 4,
+      "trace_rows": 2404
     },
     "DSTDEV": {
       "matched": 6507,
@@ -608,9 +560,8 @@
       "trace_rows": 5677
     },
     "DURATION": {
-      "last_bit": 25,
-      "matched": 7859,
-      "trace_rows": 7884
+      "matched": 8420,
+      "trace_rows": 8420
     },
     "DVAR": {
       "matched": 5669,
@@ -625,45 +576,44 @@
       "trace_rows": 2773
     },
     "EDATE": {
-      "matched": 9838,
-      "trace_rows": 9838
+      "matched": 9899,
+      "trace_rows": 9899
     },
     "EFFECT": {
-      "matched": 2584,
-      "trace_rows": 2584
+      "matched": 2595,
+      "trace_rows": 2595
     },
     "ENCODEURL": {
       "matched": 3064,
       "trace_rows": 3064
     },
     "EOMONTH": {
-      "matched": 9838,
-      "trace_rows": 9838
+      "matched": 10623,
+      "trace_rows": 10623
     },
     "ERF": {
-      "matched": 2479,
-      "trace_rows": 2479
+      "matched": 2485,
+      "trace_rows": 2485
     },
     "ERF.PRECISE": {
-      "matched": 618437,
-      "trace_rows": 618437
+      "matched": 634656,
+      "trace_rows": 634656
     },
     "ERFC": {
-      "last_bit": 11,
-      "matched": 2625,
-      "trace_rows": 2636
+      "matched": 2640,
+      "trace_rows": 2640
     },
     "ERFC.PRECISE": {
-      "matched": 1863,
-      "trace_rows": 1863
+      "matched": 1875,
+      "trace_rows": 1875
     },
     "ERROR.TYPE": {
       "matched": 1227,
       "trace_rows": 1227
     },
     "EUROCONVERT": {
-      "matched": 13,
-      "trace_rows": 13
+      "matched": 16176,
+      "trace_rows": 16176
     },
     "EVEN": {
       "matched": 1227,
@@ -674,17 +624,15 @@
       "trace_rows": 2856
     },
     "EXP": {
-      "last_bit": 1,
-      "matched": 2455,
-      "trace_rows": 2456
+      "matched": 2517,
+      "trace_rows": 2517
     },
     "EXPAND": {
-      "matched": 3000,
-      "trace_rows": 3000
+      "matched": 3029,
+      "trace_rows": 3029
     },
     "EXPON.DIST": {
-      "last_bit": 1,
-      "matched": 49345,
+      "matched": 49346,
       "trace_rows": 49346
     },
     "EXPONDIST": {
@@ -692,38 +640,28 @@
       "trace_rows": 9740
     },
     "F.DIST": {
-      "larger_numeric": 15,
-      "last_bit": 56,
-      "matched": 3233,
-      "other_mismatch": 10,
-      "trace_rows": 3314
+      "matched": 5764,
+      "trace_rows": 5764
     },
     "F.DIST.RT": {
-      "larger_numeric": 21,
-      "last_bit": 47,
-      "matched": 2846,
-      "trace_rows": 2914
+      "matched": 3368,
+      "trace_rows": 3368
     },
     "F.INV": {
-      "larger_numeric": 70,
-      "last_bit": 204,
-      "matched": 4013,
-      "trace_rows": 4287
+      "matched": 4799,
+      "trace_rows": 4799
     },
     "F.INV.RT": {
-      "larger_numeric": 81,
-      "last_bit": 178,
-      "matched": 4025,
-      "trace_rows": 4284
+      "matched": 5340,
+      "trace_rows": 5340
     },
     "F.TEST": {
-      "last_bit": 16,
-      "matched": 2911,
-      "trace_rows": 2927
+      "matched": 3056,
+      "trace_rows": 3056
     },
     "FACT": {
-      "matched": 2709,
-      "trace_rows": 2709
+      "matched": 2726,
+      "trace_rows": 2726
     },
     "FACTDOUBLE": {
       "matched": 2710,
@@ -734,9 +672,8 @@
       "trace_rows": 2
     },
     "FDIST": {
-      "last_bit": 538,
-      "matched": 3861,
-      "trace_rows": 4399
+      "matched": 4949,
+      "trace_rows": 4949
     },
     "FIELDVALUE": {
       "matched": 40,
@@ -748,7 +685,8 @@
     },
     "FILTERXML": {
       "matched": 4184,
-      "trace_rows": 4184
+      "other_mismatch": 1,
+      "trace_rows": 4185
     },
     "FIND": {
       "matched": 2863,
@@ -759,22 +697,20 @@
       "trace_rows": 2861
     },
     "FINV": {
-      "larger_numeric": 84,
-      "last_bit": 254,
-      "matched": 3973,
-      "trace_rows": 4311
+      "matched": 5324,
+      "trace_rows": 5324
     },
     "FISHER": {
       "matched": 34166,
       "trace_rows": 34166
     },
     "FISHERINV": {
-      "matched": 2087,
-      "trace_rows": 2087
+      "matched": 2089,
+      "trace_rows": 2089
     },
     "FIXED": {
-      "matched": 3723,
-      "trace_rows": 3723
+      "matched": 3784,
+      "trace_rows": 3784
     },
     "FLATTEN": {
       "matched": 1600,
@@ -797,25 +733,21 @@
       "trace_rows": 2984
     },
     "FORECAST.ETS": {
-      "matched": 2280,
-      "other_mismatch": 68,
-      "refused": 611,
-      "trace_rows": 2959
+      "matched": 3458,
+      "trace_rows": 3458
     },
     "FORECAST.ETS.CONFINT": {
-      "last_bit": 6,
-      "matched": 3655,
-      "refused": 694,
-      "trace_rows": 4355
+      "matched": 4867,
+      "trace_rows": 4867
     },
     "FORECAST.ETS.SEASONALITY": {
-      "matched": 988,
-      "refused": 1970,
-      "trace_rows": 2958
+      "larger_numeric": 1420,
+      "matched": 32345,
+      "trace_rows": 33765
     },
     "FORECAST.ETS.STAT": {
-      "refused": 2955,
-      "trace_rows": 2955
+      "matched": 3384,
+      "trace_rows": 3384
     },
     "FORECAST.LINEAR": {
       "matched": 2910,
@@ -826,60 +758,48 @@
       "trace_rows": 3100
     },
     "FREQUENCY": {
-      "matched": 1464,
-      "other_mismatch": 56,
-      "trace_rows": 1520
+      "matched": 1520,
+      "other_mismatch": 2,
+      "trace_rows": 1522
     },
     "FTEST": {
-      "matched": 2849,
-      "trace_rows": 2849
+      "matched": 3032,
+      "trace_rows": 3032
     },
     "FV": {
-      "last_bit": 1,
-      "matched": 6911,
-      "trace_rows": 6912
+      "matched": 6965,
+      "trace_rows": 6965
     },
     "FVSCHEDULE": {
-      "matched": 2857,
-      "trace_rows": 2857
+      "matched": 2885,
+      "trace_rows": 2885
     },
     "GAMMA": {
-      "last_bit": 4410,
-      "matched": 8193,
-      "trace_rows": 12603
+      "matched": 12739,
+      "trace_rows": 12739
     },
     "GAMMA.DIST": {
-      "last_bit": 78,
-      "matched": 77897,
-      "trace_rows": 77975
+      "matched": 84387,
+      "trace_rows": 84387
     },
     "GAMMA.INV": {
-      "larger_numeric": 56,
-      "last_bit": 677,
-      "matched": 3750,
-      "other_mismatch": 1,
-      "trace_rows": 4484
+      "matched": 12083,
+      "trace_rows": 12083
     },
     "GAMMADIST": {
-      "larger_numeric": 1,
-      "last_bit": 99,
-      "matched": 2854,
-      "trace_rows": 2954
+      "matched": 4540,
+      "trace_rows": 4540
     },
     "GAMMAINV": {
-      "larger_numeric": 63,
-      "last_bit": 568,
-      "matched": 3658,
-      "trace_rows": 4289
+      "matched": 7163,
+      "trace_rows": 7163
     },
     "GAMMALN": {
-      "last_bit": 1892,
-      "matched": 2646,
+      "matched": 4538,
       "trace_rows": 4538
     },
     "GAMMALN.PRECISE": {
-      "last_bit": 2635,
-      "matched": 11643,
+      "matched": 14278,
       "trace_rows": 14278
     },
     "GAUSS": {
@@ -891,17 +811,17 @@
       "trace_rows": 7966
     },
     "GEOMEAN": {
-      "matched": 1225,
-      "trace_rows": 1225
+      "matched": 1429,
+      "trace_rows": 1429
     },
     "GESTEP": {
       "matched": 1096,
       "trace_rows": 1096
     },
     "GROWTH": {
-      "last_bit": 6,
-      "matched": 1254,
-      "trace_rows": 1260
+      "matched": 1286,
+      "other_mismatch": 1,
+      "trace_rows": 1287
     },
     "HARMEAN": {
       "matched": 19214,
@@ -932,8 +852,8 @@
       "trace_rows": 1218
     },
     "HLOOKUP": {
-      "matched": 3360,
-      "trace_rows": 3360
+      "matched": 3403,
+      "trace_rows": 3403
     },
     "HOUR": {
       "matched": 14706,
@@ -948,16 +868,12 @@
       "trace_rows": 3612
     },
     "HYPGEOM.DIST": {
-      "larger_numeric": 2,
-      "last_bit": 87,
-      "matched": 3572,
-      "trace_rows": 3661
+      "matched": 4047,
+      "trace_rows": 4047
     },
     "HYPGEOMDIST": {
-      "larger_numeric": 1,
-      "last_bit": 3,
-      "matched": 2950,
-      "trace_rows": 2954
+      "matched": 2973,
+      "trace_rows": 2973
     },
     "IF": {
       "matched": 4189,
@@ -976,62 +892,61 @@
       "trace_rows": 1212
     },
     "IMABS": {
-      "matched": 1209,
-      "trace_rows": 1209
+      "matched": 1210,
+      "trace_rows": 1210
     },
     "IMAGINARY": {
-      "matched": 1209,
-      "trace_rows": 1209
+      "matched": 1215,
+      "trace_rows": 1215
     },
     "IMARGUMENT": {
-      "matched": 1209,
-      "trace_rows": 1209
+      "matched": 1210,
+      "trace_rows": 1210
     },
     "IMCONJUGATE": {
       "matched": 3245,
       "trace_rows": 3245
     },
     "IMCOS": {
-      "matched": 1209,
-      "trace_rows": 1209
+      "matched": 1211,
+      "other_mismatch": 1,
+      "trace_rows": 1212
     },
     "IMCOSH": {
-      "matched": 1202,
-      "other_mismatch": 7,
-      "trace_rows": 1209
+      "matched": 1226,
+      "trace_rows": 1226
     },
     "IMCOT": {
-      "matched": 1209,
-      "trace_rows": 1209
+      "matched": 1249,
+      "trace_rows": 1249
     },
     "IMCSC": {
-      "matched": 1209,
-      "trace_rows": 1209
+      "matched": 3050,
+      "trace_rows": 3050
     },
     "IMCSCH": {
-      "matched": 1201,
-      "other_mismatch": 8,
-      "trace_rows": 1209
+      "matched": 1314,
+      "trace_rows": 1314
     },
     "IMDIV": {
-      "matched": 2067,
-      "trace_rows": 2067
+      "matched": 2094,
+      "trace_rows": 2094
     },
     "IMEXP": {
-      "matched": 1049,
-      "trace_rows": 1049
+      "matched": 1061,
+      "trace_rows": 1061
     },
     "IMLN": {
-      "matched": 1209,
-      "trace_rows": 1209
+      "matched": 1210,
+      "trace_rows": 1210
     },
     "IMLOG10": {
-      "matched": 1209,
-      "trace_rows": 1209
+      "matched": 1220,
+      "trace_rows": 1220
     },
     "IMLOG2": {
-      "matched": 1209,
-      "trace_rows": 1209
+      "matched": 1211,
+      "trace_rows": 1211
     },
     "IMPORTCSV": {
       "matched": 3021,
@@ -1042,54 +957,55 @@
       "trace_rows": 3149
     },
     "IMPOWER": {
-      "matched": 2735,
-      "trace_rows": 2735
+      "matched": 2851,
+      "trace_rows": 2851
     },
     "IMPRODUCT": {
-      "matched": 3260,
-      "trace_rows": 3260
+      "matched": 3313,
+      "trace_rows": 3313
     },
     "IMREAL": {
-      "matched": 1209,
-      "trace_rows": 1209
+      "matched": 1210,
+      "other_mismatch": 1,
+      "trace_rows": 1211
     },
     "IMSEC": {
-      "matched": 1060,
-      "trace_rows": 1060
+      "matched": 1067,
+      "trace_rows": 1067
     },
     "IMSECH": {
-      "matched": 1205,
-      "other_mismatch": 4,
-      "trace_rows": 1209
+      "matched": 1244,
+      "trace_rows": 1244
     },
     "IMSIN": {
-      "matched": 1209,
-      "trace_rows": 1209
+      "matched": 1213,
+      "trace_rows": 1213
     },
     "IMSINH": {
-      "matched": 1200,
-      "other_mismatch": 9,
-      "trace_rows": 1209
+      "matched": 1319,
+      "trace_rows": 1319
     },
     "IMSQRT": {
-      "matched": 2029,
-      "trace_rows": 2029
+      "matched": 2031,
+      "trace_rows": 2031
     },
     "IMSUB": {
-      "matched": 1216,
-      "trace_rows": 1216
+      "matched": 1231,
+      "trace_rows": 1231
     },
     "IMSUM": {
-      "matched": 3260,
-      "trace_rows": 3260
+      "matched": 3286,
+      "trace_rows": 3286
     },
     "IMTAN": {
-      "matched": 1209,
-      "trace_rows": 1209
+      "matched": 1284,
+      "other_mismatch": 1,
+      "trace_rows": 1285
     },
     "INDEX": {
-      "matched": 2760,
-      "trace_rows": 2760
+      "matched": 2822,
+      "other_mismatch": 52,
+      "trace_rows": 2874
     },
     "INDIRECT": {
       "matched": 3644,
@@ -1104,25 +1020,20 @@
       "trace_rows": 124403
     },
     "INTERCEPT": {
-      "matched": 2856,
-      "trace_rows": 2856
+      "matched": 2861,
+      "trace_rows": 2861
     },
     "INTRATE": {
-      "matched": 2400,
-      "trace_rows": 2400
+      "matched": 2435,
+      "trace_rows": 2435
     },
     "IPMT": {
-      "larger_numeric": 2,
-      "last_bit": 5,
-      "matched": 4401,
-      "trace_rows": 4408
+      "matched": 4474,
+      "trace_rows": 4474
     },
     "IRR": {
-      "larger_numeric": 28,
-      "last_bit": 155,
-      "matched": 3026,
-      "other_mismatch": 2,
-      "trace_rows": 3211
+      "matched": 10458,
+      "trace_rows": 10458
     },
     "ISBLANK": {
       "matched": 1227,
@@ -1138,7 +1049,8 @@
     },
     "ISEVEN": {
       "matched": 57066,
-      "trace_rows": 57066
+      "other_mismatch": 25,
+      "trace_rows": 57091
     },
     "ISFORMULA": {
       "matched": 3089,
@@ -1166,15 +1078,16 @@
     },
     "ISODD": {
       "matched": 57016,
-      "trace_rows": 57016
+      "other_mismatch": 24,
+      "trace_rows": 57040
     },
     "ISOWEEKNUM": {
       "matched": 10153,
       "trace_rows": 10153
     },
     "ISPMT": {
-      "matched": 4341,
-      "trace_rows": 4341
+      "matched": 4345,
+      "trace_rows": 4345
     },
     "ISREF": {
       "matched": 1227,
@@ -1189,8 +1102,8 @@
       "trace_rows": 3082
     },
     "KURT": {
-      "matched": 4508,
-      "trace_rows": 4508
+      "matched": 4527,
+      "trace_rows": 4527
     },
     "LARGE": {
       "matched": 2848,
@@ -1209,22 +1122,21 @@
       "trace_rows": 2478
     },
     "LEN": {
-      "matched": 2087,
-      "trace_rows": 2087
+      "matched": 2089,
+      "trace_rows": 2089
     },
     "LENB": {
       "matched": 2083,
       "trace_rows": 2083
     },
     "LINEST": {
-      "last_bit": 1,
-      "matched": 3224,
-      "trace_rows": 3225
+      "matched": 3744,
+      "other_mismatch": 54,
+      "trace_rows": 3798
     },
     "LN": {
-      "last_bit": 13,
-      "matched": 1672,
-      "trace_rows": 1685
+      "matched": 1705,
+      "trace_rows": 1705
     },
     "LOG": {
       "matched": 25233,
@@ -1235,25 +1147,20 @@
       "trace_rows": 2823
     },
     "LOGEST": {
-      "last_bit": 2,
-      "matched": 3583,
-      "trace_rows": 3585
+      "matched": 3624,
+      "trace_rows": 3624
     },
     "LOGINV": {
-      "larger_numeric": 131,
-      "last_bit": 147,
-      "matched": 2638,
-      "trace_rows": 2916
+      "matched": 2917,
+      "trace_rows": 2917
     },
     "LOGNORM.DIST": {
-      "matched": 7809,
-      "trace_rows": 7809
+      "matched": 7858,
+      "trace_rows": 7858
     },
     "LOGNORM.INV": {
-      "larger_numeric": 129,
-      "last_bit": 149,
-      "matched": 2633,
-      "trace_rows": 2911
+      "matched": 2915,
+      "trace_rows": 2915
     },
     "LOGNORMDIST": {
       "matched": 3299,
@@ -1288,9 +1195,8 @@
       "trace_rows": 2071
     },
     "MDURATION": {
-      "last_bit": 22,
-      "matched": 1238,
-      "trace_rows": 1260
+      "matched": 1781,
+      "trace_rows": 1781
     },
     "MEDIAN": {
       "matched": 43412,
@@ -1301,8 +1207,8 @@
       "trace_rows": 2910
     },
     "MIDB": {
-      "matched": 2913,
-      "trace_rows": 2913
+      "matched": 2920,
+      "trace_rows": 2920
     },
     "MIN": {
       "matched": 1212,
@@ -1321,15 +1227,13 @@
       "trace_rows": 14631
     },
     "MINVERSE": {
-      "excluded": 112,
-      "matched": 2131,
-      "trace_rows": 2243
+      "matched": 2243,
+      "other_mismatch": 29,
+      "trace_rows": 2272
     },
     "MIRR": {
-      "larger_numeric": 1,
-      "last_bit": 16,
-      "matched": 3458,
-      "trace_rows": 3475
+      "matched": 3552,
+      "trace_rows": 3552
     },
     "MMULT": {
       "matched": 1520,
@@ -1360,9 +1264,7 @@
       "trace_rows": 50782
     },
     "MULTINOMIAL": {
-      "larger_numeric": 211,
-      "last_bit": 24,
-      "matched": 2569,
+      "matched": 2804,
       "trace_rows": 2804
     },
     "MUNIT": {
@@ -1378,23 +1280,20 @@
       "trace_rows": 2
     },
     "NEGBINOM.DIST": {
-      "larger_numeric": 63,
-      "last_bit": 71,
-      "matched": 3314,
-      "trace_rows": 3448
+      "matched": 8009,
+      "trace_rows": 8009
     },
     "NEGBINOMDIST": {
-      "last_bit": 3,
-      "matched": 1801,
+      "matched": 1804,
       "trace_rows": 1804
     },
     "NETWORKDAYS": {
-      "matched": 3600,
-      "trace_rows": 3600
+      "matched": 3672,
+      "trace_rows": 3672
     },
     "NETWORKDAYS.INTL": {
-      "matched": 3600,
-      "trace_rows": 3600
+      "matched": 3617,
+      "trace_rows": 3617
     },
     "NOMINAL": {
       "matched": 2085,
@@ -1405,20 +1304,15 @@
       "trace_rows": 24246
     },
     "NORM.INV": {
-      "larger_numeric": 15,
-      "last_bit": 411,
-      "matched": 2489,
+      "matched": 2915,
       "trace_rows": 2915
     },
     "NORM.S.DIST": {
-      "last_bit": 6,
-      "matched": 27491,
-      "trace_rows": 27497
+      "matched": 27499,
+      "trace_rows": 27499
     },
     "NORM.S.INV": {
-      "larger_numeric": 14,
-      "last_bit": 1119,
-      "matched": 1073,
+      "matched": 2206,
       "trace_rows": 2206
     },
     "NORMDIST": {
@@ -1426,19 +1320,15 @@
       "trace_rows": 4510
     },
     "NORMINV": {
-      "larger_numeric": 21,
-      "last_bit": 454,
-      "matched": 2439,
+      "matched": 2914,
       "trace_rows": 2914
     },
     "NORMSDIST": {
-      "matched": 2121,
-      "trace_rows": 2121
+      "matched": 2123,
+      "trace_rows": 2123
     },
     "NORMSINV": {
-      "larger_numeric": 32,
-      "last_bit": 1067,
-      "matched": 1111,
+      "matched": 2210,
       "trace_rows": 2210
     },
     "NOT": {
@@ -1446,16 +1336,16 @@
       "trace_rows": 1227
     },
     "NPER": {
-      "matched": 2509,
-      "trace_rows": 2509
+      "matched": 2528,
+      "trace_rows": 2528
     },
     "NPV": {
-      "matched": 3259,
-      "trace_rows": 3259
+      "matched": 3273,
+      "trace_rows": 3273
     },
     "NUMBERVALUE": {
-      "matched": 2835,
-      "trace_rows": 2835
+      "matched": 3126,
+      "trace_rows": 3126
     },
     "OCT2BIN": {
       "matched": 1201,
@@ -1474,24 +1364,23 @@
       "trace_rows": 1227
     },
     "ODDFPRICE": {
-      "matched": 2956,
-      "trace_rows": 2956
+      "matched": 2968,
+      "trace_rows": 2968
     },
     "ODDFYIELD": {
-      "matched": 2952,
-      "trace_rows": 2952
+      "matched": 2955,
+      "trace_rows": 2955
     },
     "ODDLPRICE": {
-      "matched": 2952,
-      "trace_rows": 2952
+      "matched": 3015,
+      "trace_rows": 3015
     },
     "ODDLYIELD": {
-      "matched": 2957,
-      "trace_rows": 2957
+      "matched": 6611,
+      "trace_rows": 6611
     },
     "OFFSET": {
-      "matched": 806,
-      "refused": 3539,
+      "matched": 4345,
       "trace_rows": 4345
     },
     "OR": {
@@ -1499,8 +1388,8 @@
       "trace_rows": 1212
     },
     "PDURATION": {
-      "matched": 1205,
-      "trace_rows": 1205
+      "matched": 1212,
+      "trace_rows": 1212
     },
     "PEARSON": {
       "matched": 2854,
@@ -1519,24 +1408,24 @@
       "trace_rows": 2855
     },
     "PERCENTOF": {
-      "matched": 5578,
-      "trace_rows": 5578
+      "matched": 5594,
+      "trace_rows": 5594
     },
     "PERCENTRANK": {
-      "matched": 2860,
-      "trace_rows": 2860
+      "matched": 2890,
+      "trace_rows": 2890
     },
     "PERCENTRANK.EXC": {
-      "matched": 2864,
-      "trace_rows": 2864
+      "matched": 2878,
+      "trace_rows": 2878
     },
     "PERCENTRANK.INC": {
-      "matched": 2865,
-      "trace_rows": 2865
+      "matched": 2884,
+      "trace_rows": 2884
     },
     "PERMUT": {
-      "matched": 3432,
-      "trace_rows": 3432
+      "matched": 3451,
+      "trace_rows": 3451
     },
     "PERMUTATIONA": {
       "matched": 71915,
@@ -1555,43 +1444,36 @@
       "trace_rows": 2
     },
     "PMT": {
-      "last_bit": 1,
-      "matched": 291977,
-      "trace_rows": 291978
+      "matched": 292143,
+      "trace_rows": 292143
     },
     "POISSON": {
-      "larger_numeric": 16,
-      "last_bit": 538,
-      "matched": 1006,
-      "trace_rows": 1560
+      "matched": 1905,
+      "trace_rows": 1905
     },
     "POISSON.DIST": {
-      "last_bit": 548,
-      "matched": 49162,
-      "trace_rows": 49710
+      "matched": 50124,
+      "trace_rows": 50124
     },
     "POWER": {
-      "matched": 62635,
-      "trace_rows": 62635
+      "matched": 62714,
+      "trace_rows": 62714
     },
     "PPMT": {
-      "larger_numeric": 1,
-      "last_bit": 7,
-      "matched": 4376,
-      "trace_rows": 4384
+      "matched": 4519,
+      "trace_rows": 4519
     },
     "PRICE": {
-      "last_bit": 50,
-      "matched": 9103,
-      "trace_rows": 9153
+      "matched": 9529,
+      "trace_rows": 9529
     },
     "PRICEDISC": {
-      "matched": 2400,
-      "trace_rows": 2400
+      "matched": 2441,
+      "trace_rows": 2441
     },
     "PRICEMAT": {
-      "matched": 3608,
-      "trace_rows": 3608
+      "matched": 3672,
+      "trace_rows": 3672
     },
     "PROB": {
       "matched": 2919,
@@ -1602,12 +1484,12 @@
       "trace_rows": 1211
     },
     "PROPER": {
-      "matched": 2092,
-      "trace_rows": 2092
+      "matched": 2093,
+      "trace_rows": 2093
     },
     "PV": {
-      "matched": 1564,
-      "trace_rows": 1564
+      "matched": 1586,
+      "trace_rows": 1586
     },
     "QUARTILE": {
       "matched": 2856,
@@ -1629,6 +1511,15 @@
       "matched": 32925,
       "trace_rows": 32925
     },
+    "RANDARRAY": {
+      "matched": 665,
+      "refused": 2,
+      "trace_rows": 667
+    },
+    "RANDBETWEEN": {
+      "matched": 49,
+      "trace_rows": 49
+    },
     "RANK": {
       "matched": 2810,
       "trace_rows": 2810
@@ -1642,14 +1533,12 @@
       "trace_rows": 2811
     },
     "RATE": {
-      "last_bit": 1,
-      "matched": 4717,
-      "other_mismatch": 6,
-      "trace_rows": 4724
+      "matched": 16097,
+      "trace_rows": 16097
     },
     "RECEIVED": {
-      "matched": 2400,
-      "trace_rows": 2400
+      "matched": 2443,
+      "trace_rows": 2443
     },
     "REGEXEXTRACT": {
       "matched": 1600,
@@ -1660,8 +1549,8 @@
       "trace_rows": 4346
     },
     "REGEXTEST": {
-      "matched": 4210,
-      "trace_rows": 4210
+      "matched": 4211,
+      "trace_rows": 4211
     },
     "REPLACE": {
       "matched": 2951,
@@ -1684,26 +1573,23 @@
       "trace_rows": 2481
     },
     "ROMAN": {
-      "matched": 2041,
-      "trace_rows": 2041
+      "matched": 2054,
+      "trace_rows": 2054
     },
     "ROUND": {
-      "last_bit": 24,
-      "matched": 36921,
-      "trace_rows": 36945
+      "matched": 37208,
+      "trace_rows": 37208
     },
     "ROUNDDOWN": {
-      "last_bit": 102,
-      "matched": 59893,
+      "matched": 59995,
       "trace_rows": 59995
     },
     "ROUNDUP": {
-      "last_bit": 102,
-      "matched": 52739,
+      "matched": 52841,
       "trace_rows": 52841
     },
     "ROW": {
-      "refused": 3058,
+      "matched": 3058,
       "trace_rows": 3058
     },
     "ROWS": {
@@ -1711,32 +1597,31 @@
       "trace_rows": 3360
     },
     "RRI": {
-      "matched": 5528,
-      "trace_rows": 5528
+      "matched": 5530,
+      "trace_rows": 5530
     },
     "RSQ": {
       "matched": 2852,
       "trace_rows": 2852
     },
     "RTD": {
-      "refused": 1546,
+      "matched": 1546,
       "trace_rows": 1546
     },
     "SEARCH": {
-      "matched": 2857,
-      "trace_rows": 2857
+      "matched": 2858,
+      "trace_rows": 2858
     },
     "SEARCHB": {
       "matched": 2861,
       "trace_rows": 2861
     },
     "SEC": {
-      "matched": 2138,
-      "trace_rows": 2138
+      "matched": 2150,
+      "trace_rows": 2150
     },
     "SECH": {
-      "last_bit": 1,
-      "matched": 30423,
+      "matched": 30424,
       "trace_rows": 30424
     },
     "SECOND": {
@@ -1744,13 +1629,13 @@
       "trace_rows": 14631
     },
     "SEQUENCE": {
-      "matched": 1206,
-      "other_mismatch": 361,
-      "trace_rows": 1567
+      "matched": 1571,
+      "other_mismatch": 97,
+      "trace_rows": 1668
     },
     "SERIESSUM": {
-      "matched": 2952,
-      "trace_rows": 2952
+      "matched": 2984,
+      "trace_rows": 2984
     },
     "SHEET": {
       "matched": 3093,
@@ -1765,41 +1650,42 @@
       "trace_rows": 1226
     },
     "SIN": {
-      "matched": 2129,
-      "trace_rows": 2129
+      "matched": 2206,
+      "trace_rows": 2206
     },
     "SINH": {
-      "last_bit": 3,
-      "matched": 33547,
-      "trace_rows": 33550
+      "matched": 33555,
+      "trace_rows": 33555
     },
     "SKEW": {
-      "matched": 4508,
-      "trace_rows": 4508
+      "matched": 4559,
+      "trace_rows": 4559
     },
     "SKEW.P": {
-      "matched": 2800,
-      "trace_rows": 2800
+      "matched": 2817,
+      "trace_rows": 2817
     },
     "SLN": {
-      "matched": 1205,
-      "trace_rows": 1205
+      "matched": 1215,
+      "trace_rows": 1215
     },
     "SLOPE": {
-      "matched": 2860,
-      "trace_rows": 2860
+      "matched": 2876,
+      "trace_rows": 2876
     },
     "SMALL": {
       "matched": 2857,
       "trace_rows": 2857
     },
     "SORT": {
-      "matched": 1464,
-      "trace_rows": 1464
+      "matched": 1488,
+      "other_mismatch": 18,
+      "trace_rows": 1506
     },
     "SORTBY": {
       "matched": 3000,
-      "trace_rows": 3000
+      "other_mismatch": 163,
+      "trace_rows": 3163
     },
     "SQRT": {
       "matched": 42803,
@@ -1810,8 +1696,8 @@
       "trace_rows": 1224
     },
     "STANDARDIZE": {
-      "matched": 10310,
-      "trace_rows": 10310
+      "matched": 10314,
+      "trace_rows": 10314
     },
     "STDEV": {
       "matched": 1212,
@@ -1838,16 +1724,15 @@
       "trace_rows": 1212
     },
     "STEYX": {
-      "matched": 2858,
-      "trace_rows": 2858
+      "matched": 2868,
+      "trace_rows": 2868
     },
     "SUBSTITUTE": {
       "matched": 2921,
       "trace_rows": 2921
     },
     "SUBTOTAL": {
-      "matched": 4986,
-      "refused": 462,
+      "matched": 5448,
       "trace_rows": 5448
     },
     "SUM": {
@@ -1871,24 +1756,20 @@
       "trace_rows": 1211
     },
     "SUMX2MY2": {
-      "larger_numeric": 1,
-      "last_bit": 18,
-      "matched": 2831,
-      "trace_rows": 2850
+      "matched": 2861,
+      "trace_rows": 2861
     },
     "SUMX2PY2": {
-      "last_bit": 11,
-      "matched": 2842,
-      "trace_rows": 2853
+      "matched": 2862,
+      "trace_rows": 2862
     },
     "SUMXMY2": {
-      "last_bit": 11,
-      "matched": 2845,
-      "trace_rows": 2856
+      "matched": 2869,
+      "trace_rows": 2869
     },
     "SWITCH": {
-      "matched": 1227,
-      "trace_rows": 1227
+      "matched": 1260,
+      "trace_rows": 1260
     },
     "SYD": {
       "matched": 1207,
@@ -1899,81 +1780,69 @@
       "trace_rows": 1227
     },
     "T.DIST": {
-      "larger_numeric": 70,
-      "last_bit": 182,
-      "matched": 4029,
-      "trace_rows": 4281
+      "matched": 4520,
+      "trace_rows": 4520
     },
     "T.DIST.2T": {
-      "larger_numeric": 93,
-      "last_bit": 152,
-      "matched": 3933,
-      "trace_rows": 4178
+      "matched": 5802,
+      "trace_rows": 5802
     },
     "T.DIST.RT": {
-      "larger_numeric": 101,
-      "last_bit": 228,
-      "matched": 3855,
-      "trace_rows": 4184
+      "matched": 4525,
+      "trace_rows": 4525
     },
     "T.INV": {
-      "larger_numeric": 41,
-      "last_bit": 102,
-      "matched": 4044,
-      "trace_rows": 4187
+      "matched": 4286,
+      "trace_rows": 4286
     },
     "T.INV.2T": {
-      "larger_numeric": 41,
-      "last_bit": 100,
-      "matched": 4043,
-      "trace_rows": 4184
+      "matched": 4285,
+      "trace_rows": 4285
     },
     "T.TEST": {
-      "matched": 2950,
-      "trace_rows": 2950
+      "matched": 3341,
+      "trace_rows": 3341
     },
     "TAKE": {
-      "matched": 3000,
-      "trace_rows": 3000
+      "matched": 3054,
+      "other_mismatch": 37,
+      "trace_rows": 3091
     },
     "TAN": {
-      "matched": 2114,
-      "trace_rows": 2114
+      "matched": 2270,
+      "trace_rows": 2270
     },
     "TANH": {
-      "last_bit": 3,
-      "matched": 39025,
-      "trace_rows": 39028
+      "matched": 39034,
+      "trace_rows": 39034
     },
     "TBILLEQ": {
-      "matched": 3600,
-      "trace_rows": 3600
+      "matched": 3601,
+      "trace_rows": 3601
     },
     "TBILLPRICE": {
-      "matched": 3600,
-      "trace_rows": 3600
+      "matched": 3601,
+      "trace_rows": 3601
     },
     "TBILLYIELD": {
-      "matched": 2400,
-      "trace_rows": 2400
+      "matched": 2403,
+      "trace_rows": 2403
     },
     "TDIST": {
-      "larger_numeric": 9,
-      "last_bit": 50,
-      "matched": 4304,
-      "trace_rows": 4363
+      "matched": 4680,
+      "trace_rows": 4680
     },
     "TEXT": {
-      "matched": 4632,
-      "trace_rows": 4632
+      "matched": 5037,
+      "trace_rows": 5037
     },
     "TEXTAFTER": {
-      "matched": 4319,
-      "trace_rows": 4319
+      "matched": 4403,
+      "trace_rows": 4403
     },
     "TEXTBEFORE": {
-      "matched": 4319,
-      "trace_rows": 4319
+      "matched": 4445,
+      "trace_rows": 4445
     },
     "TEXTJOIN": {
       "matched": 2949,
@@ -1981,40 +1850,38 @@
     },
     "TEXTSPLIT": {
       "excluded": 2,
-      "matched": 1413,
-      "trace_rows": 1415
+      "matched": 1491,
+      "trace_rows": 1493
     },
     "TIME": {
-      "matched": 1296,
-      "trace_rows": 1296
+      "matched": 1805,
+      "trace_rows": 1805
     },
     "TIMEVALUE": {
       "matched": 2189,
       "trace_rows": 2189
     },
     "TINV": {
-      "larger_numeric": 60,
-      "last_bit": 106,
-      "matched": 4054,
-      "trace_rows": 4220
+      "matched": 4326,
+      "trace_rows": 4326
     },
     "TOCOL": {
       "matched": 3000,
-      "trace_rows": 3000
+      "other_mismatch": 4,
+      "trace_rows": 3004
     },
     "TOROW": {
-      "matched": 3000,
-      "trace_rows": 3000
+      "matched": 3011,
+      "other_mismatch": 49,
+      "trace_rows": 3060
     },
     "TRANSPOSE": {
-      "matched": 253,
-      "other_mismatch": 1024,
+      "matched": 1277,
       "trace_rows": 1277
     },
     "TREND": {
-      "matched": 1472,
-      "other_mismatch": 60,
-      "trace_rows": 1532
+      "matched": 1584,
+      "trace_rows": 1584
     },
     "TRIM": {
       "matched": 2092,
@@ -2025,29 +1892,29 @@
       "trace_rows": 2855
     },
     "TRIMRANGE": {
-      "matched": 3000,
-      "trace_rows": 3000
+      "matched": 3012,
+      "other_mismatch": 45,
+      "trace_rows": 3057
     },
     "TRUE": {
       "matched": 2,
       "trace_rows": 2
     },
     "TRUNC": {
-      "last_bit": 100,
-      "matched": 51217,
+      "matched": 51317,
       "trace_rows": 51317
     },
     "TTEST": {
-      "matched": 2951,
-      "trace_rows": 2951
+      "matched": 2972,
+      "trace_rows": 2972
     },
     "TYPE": {
       "matched": 1227,
       "trace_rows": 1227
     },
     "UNICHAR": {
-      "matched": 1068,
-      "trace_rows": 1068
+      "matched": 1099,
+      "trace_rows": 1099
     },
     "UNICODE": {
       "matched": 2087,
@@ -2055,19 +1922,24 @@
     },
     "UNIQUE": {
       "matched": 1277,
-      "trace_rows": 1277
+      "other_mismatch": 47,
+      "trace_rows": 1324
     },
     "UPPER": {
       "matched": 2114,
       "trace_rows": 2114
+    },
+    "USDOLLAR": {
+      "matched": 2,
+      "trace_rows": 2
     },
     "VALUE": {
       "matched": 2176,
       "trace_rows": 2176
     },
     "VALUETOTEXT": {
-      "matched": 2475,
-      "trace_rows": 2475
+      "matched": 2545,
+      "trace_rows": 2545
     },
     "VAR": {
       "matched": 1212,
@@ -2094,12 +1966,12 @@
       "trace_rows": 1212
     },
     "VDB": {
-      "matched": 2201,
-      "trace_rows": 2201
+      "matched": 2256,
+      "trace_rows": 2256
     },
     "VLOOKUP": {
-      "matched": 3680,
-      "trace_rows": 3680
+      "matched": 3722,
+      "trace_rows": 3722
     },
     "VSTACK": {
       "matched": 3000,
@@ -2110,52 +1982,50 @@
       "trace_rows": 19523
     },
     "WEEKNUM": {
-      "excluded": 1950,
-      "matched": 11382,
-      "trace_rows": 13332
+      "excluded": 20,
+      "matched": 13578,
+      "trace_rows": 13598
     },
     "WEIBULL": {
-      "last_bit": 1,
-      "matched": 2951,
-      "trace_rows": 2952
+      "matched": 2967,
+      "trace_rows": 2967
     },
     "WEIBULL.DIST": {
-      "last_bit": 3,
-      "matched": 31480,
-      "trace_rows": 31483
+      "matched": 31484,
+      "trace_rows": 31484
     },
     "WORKDAY": {
-      "matched": 3600,
-      "trace_rows": 3600
+      "matched": 5379,
+      "trace_rows": 5379
     },
     "WORKDAY.INTL": {
-      "matched": 6000,
-      "trace_rows": 6000
+      "matched": 6090,
+      "trace_rows": 6090
     },
     "WRAPCOLS": {
-      "matched": 2994,
+      "matched": 3008,
       "other_mismatch": 5,
-      "trace_rows": 2999
+      "trace_rows": 3013
     },
     "WRAPROWS": {
-      "matched": 3000,
-      "trace_rows": 3000
+      "matched": 3007,
+      "trace_rows": 3007
     },
     "XIRR": {
-      "matched": 2861,
-      "trace_rows": 2861
+      "matched": 3255,
+      "trace_rows": 3255
     },
     "XLOOKUP": {
       "matched": 3360,
       "trace_rows": 3360
     },
     "XMATCH": {
-      "matched": 3373,
-      "trace_rows": 3373
+      "matched": 3399,
+      "trace_rows": 3399
     },
     "XNPV": {
-      "matched": 3406,
-      "trace_rows": 3406
+      "matched": 3521,
+      "trace_rows": 3521
     },
     "XOR": {
       "matched": 1212,
@@ -2166,42 +2036,32 @@
       "trace_rows": 10228
     },
     "YEARFRAC": {
-      "matched": 4506,
-      "trace_rows": 4506
+      "matched": 5559,
+      "trace_rows": 5559
     },
     "YIELD": {
-      "larger_numeric": 359,
-      "last_bit": 77,
-      "matched": 3053,
-      "trace_rows": 3489
+      "matched": 9569,
+      "trace_rows": 9569
     },
     "YIELDDISC": {
-      "matched": 4340,
-      "trace_rows": 4340
+      "matched": 4352,
+      "trace_rows": 4352
     },
     "YIELDMAT": {
-      "matched": 1085,
-      "trace_rows": 1085
+      "matched": 1290,
+      "trace_rows": 1290
     },
     "Z.TEST": {
-      "matched": 2857,
-      "trace_rows": 2857
+      "matched": 2911,
+      "trace_rows": 2911
     },
     "ZTEST": {
-      "matched": 2864,
-      "trace_rows": 2864
+      "matched": 3761,
+      "trace_rows": 3761
     },
     "_EUROTOOL.EUROCONVERT": {
       "matched": 4067,
       "trace_rows": 4067
     }
-  },
-  "provenance": {
-    "prior_pin": "6c5b1d2094c63dc4f77229cb70694016c0b31027",
-    "pin": "bf54f01ce949dc2fecfdcfded1756cf95199c883",
-    "measured_commit": "218dcceeefb7839bd6d368b4ca4343b6580de83c",
-    "comparison_sha256": "51dbba65171b438a8a68c3fbe7539dbd7efed4f5e5be256ff6d2b359469ad13d",
-    "before_trace_sha256": "f26809b6818aa39f72ef06a5675c4afcb576182c088d3feb82b1c572535ae473",
-    "after_trace_sha256": "846b66d6b5bef5d28c42f78a4e7be58eb0f524c94ecfe8df99f9a04a70bf3f40"
   }
 }

@@ -138,6 +138,13 @@ def shared_entry_item(index, root, target):
         if ported:
             brace = code.index("{", ported.start(), ported.end())
             return row_item(index, relative, modname, target["spelling"], text, code, ported.start(), rustindex.matching(code, brace)), []
+        # `5 bycol_resume => bycol_start;`: the macro makes the first name, the second is the kernel.
+        started = re.search(r"(?m)^[ \t]*" + str(member) + r"\s+[a-z_]\w*\s*=>\s*([a-z_]\w*)\s*;", code)
+        if started:
+            roots = [item for item in index.by_name.get(started.group(1), []) if item.module == modname and not item.owner]
+            if not roots:
+                raise SystemExit(f"missing kernel {started.group(1)} for {target['spelling']}")
+            return row_item(index, relative, modname, target["spelling"], text, code, started.start(), started.end()), roots
         constant = re.search(r"\bconst\s+(\w+)\s*:\s*FunctionId\s*=\s*FunctionId::new\(CODE,\s*" + str(member) + r"\s*\)", declaration)
         if constant:
             ident = constant.group(1)
@@ -184,6 +191,13 @@ def entry_item(index, root, target):
                     item = literal_item(index, relative, module, spelling + " " + notation, text, code, start + m.start())
                     if item:
                         return item
+    # RTD: declared with the entries no kernel answers, and attached there by its own arm.
+    for relative, (text, code) in index.files.items():
+        arm = re.search(r"\bUnheldKind::" + re.escape(spelling.capitalize()) + r"\b[^=;]*=>\s*Kernel::Eager\((\w+)\)", code)
+        if notation == "call" and relative.startswith("catalogue/") and arm:
+            roots = [i for i in index.by_name.get(arm.group(1), []) if i.module == relative[:-3] and not i.owner]
+            if roots:
+                return row_item(index, relative, relative[:-3], spelling, text, code, arm.start(), arm.end()), roots
     raise SystemExit(f"no declaration found for {spelling} ({notation})")
 
 
@@ -302,11 +316,12 @@ def host_evidence(root, pin):
     """Comparisons made through host routes, kept separate from bank and workbook totals."""
     # These qualitative conclusions must be reviewed if their supporting tests or notes change.
     evidence_hashes = {
-        # The added error-order test leaves the existing Excel fixture comparison intact.
-        "crates/calc-func/tests/import_excel.rs": "02cde3a62c297fb0f0d9c34d61ce61fddd3c229f3a706603b2f397a1a29c1e1f",
-        "crates/calc-host/tests/fetch.rs": "ac24126a237011a30c63e2eb5261958fd5d5300582ab90df7045901778aa1f8c",
-        "crates/calc-func/src/fetch.rs": "1d0056a7c98a519f90e944617c7fd0012fbdf5149b262f32f099c9e6831c0dd0",
-        "docs/architecture/ONECALC_ADDINS.md": "9c07d8f5d231a38dd0e25523264fd5e1c47dedab73cf08ef69eec1e4f9191290",
+        # Reviewed at a2dd58f8b: the import comparison now runs under the settings Excel's answers were taken in (en-ZA),
+        # and the other changes add tests, read IMAGE's arguments as the worksheet does, and extend the add-ins note.
+        "crates/calc-func/tests/import_excel.rs": "cc8a6d52d90892000a338876d13b25aa136db9f2b1d7a84f40546ba4dd9f2571",
+        "crates/calc-host/tests/fetch.rs": "bbc343bfc7d0bd2123b17f7629bd25dd9ec8a55f9e8ed49d704341b1cf531f28",
+        "crates/calc-func/src/fetch.rs": "c2bc5d5dca7a0d7eaa6f9e87d2d1a74fd230e0bbe686f8f43651d18a9c151ba5",
+        "docs/architecture/ONECALC_ADDINS.md": "9d348b087b8a38951ac09b3f7ae2e47a6b572cccb67223174d4e2bfd56000974",
     }
     for path, expected in evidence_hashes.items():
         if hashlib.sha256(show(root, pin, path).encode("utf8")).hexdigest() != expected:
@@ -413,6 +428,8 @@ def state_of(name, group, bank, corpus, conflicts):
             return "differs", f"Refuses {refused:,} of {total:,} recorded calls; the rest match", detail
         if not larger and not other and not unread and not excluded and not pending and not failed:
             return "differs", f"{last:,} last-bit differences and {refused:,} refusals in {total:,} recorded answers", detail
+        if not larger and not last and not other and not refused and not failed:
+            return "differs", f"{wrong:,} of {total:,} recorded answers not compared; the rest match", detail
         return "differs", f"Known differences on {wrong:,} of {total:,} recorded answers", detail
     if last:
         return "close", f"Close: {last:,} of {total:,} recorded answers differ in the last bits, worst {worst} ULP", \
@@ -661,9 +678,12 @@ def main():
         if measured_detail is not None:
             detail = measured_detail.get(name, {})
             merged = {k: detail.get(k, 0) for k in ("larger_numeric", "last_bit", "other_mismatch", "refused", "excluded")}
+            merged["unread"] = rows - detail.get("trace_rows", 0)
+            # The judge leaves some excluded rows out of its trace (four of POISSON.DIST); the table counts them.
+            if merged["excluded"] + merged["unread"] == int(row.get("excluded", 0)):
+                merged["excluded"], merged["unread"] = merged["excluded"] + merged["unread"], 0
             if merged["excluded"] != int(row.get("excluded", 0)):
                 raise SystemExit(f"excluded rows do not reconcile for {name}")
-            merged["unread"] = rows - detail.get("trace_rows", 0)
             if merged["unread"] < 0 or detail.get("matched", 0) != matched:
                 raise SystemExit(f"trace counts do not match status for {name}")
         if measured_detail is None and rows - matched != sum(merged.values()):
@@ -804,10 +824,13 @@ def main():
     github = lambda key: f"{GITHUB}/blob/{pin}/{fragments[key]['file']}#L{fragments[key]['start_line']}-L{fragments[key]['end_line']}"
     write_json(OUT / "variants.json", environment_variants(dumper, state, code, fragments, github, pin))
     report_commit = git(root, "log", "-1", "--format=%H", pin, "--", "docs/generated/problem-functions.json")
-    status_revisions = {row["calc_func_commit"] for row in bank.values()}
-    if len(status_revisions) != 1 or "+" in next(iter(status_revisions)):
-        raise SystemExit("full bank status must name one committed calculation revision")
-    measured_revision = git(root, "rev-parse", next(iter(status_revisions)))
+    # Processor-dependent functions are judged on their reference machine, perhaps at a later commit.
+    status_revisions = Counter(row["calc_func_commit"] for row in bank.values())
+    main_revision = status_revisions.most_common(1)[0][0]
+    if any("+" in revision or git(root, "diff", "--stat", main_revision, revision, "--", "crates/calc-func/src") != ""
+           for revision in status_revisions):
+        raise SystemExit("full bank status must name committed revisions with the same calculation code")
+    measured_revision = git(root, "rev-parse", main_revision)
     unchanged = git(root, "diff", "--stat", measured_revision, pin, "--", "crates/calc-func/src") == ""
     bank_counts = {kind: sum(row.get(kind, 0) for row in measured_bank.values())
                    for kind in ("last_bit", "larger_numeric", "other_mismatch", "refused", "unread", "excluded")}

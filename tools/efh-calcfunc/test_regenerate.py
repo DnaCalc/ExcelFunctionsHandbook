@@ -73,6 +73,30 @@ ported_shared_family! {
             self.assertIn("second_kernel", item.text)
             self.assertNotIn("first_kernel", item.text)
 
+    def test_shared_family_id_selects_the_kernel_of_a_resumable_function(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "crates/calc-func/src/catalogue"
+            src.mkdir(parents=True)
+            (src / "demo.rs").write_text("""use calc_catalogue::ported::demo::{CODE, ENTRIES as DECLARATIONS};
+fn first_start() {}
+fn second_start() {}
+ported_shared_family! {
+    code: CODE;
+    declarations: DECLARATIONS;
+    1 first_resume => first_start;
+    2 second_resume => second_start;
+}
+""")
+            declarations = root / "crates/calc-catalogue/src"
+            declarations.mkdir(parents=True)
+            (declarations / "ported.rs").write_text("pub mod demo { pub const CODE: u16 = 123; }")
+            index = rustindex.Index(src.parent)
+            item, roots = shared_entry_item(index, root, {"id": (123 << 16) | 2, "spelling": "SECOND"})
+            self.assertIn("second_resume => second_start;", item.text)
+            self.assertNotIn("first", item.text)
+            self.assertEqual([root.name for root in roots], ["second_start"])
+
     def test_missing_attribution_does_not_create_measurements(self):
         self.assertIsNone(corpus_for("ABS", {"XLFN.ABSENT": {"cells": 1}}))
 

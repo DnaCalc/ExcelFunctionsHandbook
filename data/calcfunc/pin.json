@@ -1,36 +1,36 @@
 {
   "repository": "https://github.com/DnaCalc/DnaCalc",
-  "commit": "bf54f01ce949dc2fecfdcfded1756cf95199c883",
-  "commit_date": "2026-11-16",
-  "measured_application_revision": "218dcceeefb7839bd6d368b4ca4343b6580de83c",
+  "commit": "53640edd5cc62bc20e07846569c1cf4f9a24d669",
+  "commit_date": "2026-12-24",
+  "measured_application_revision": "43a777c49be933eba15c91d7785d57b90f9a89ca",
   "report_commit": "b25369b539237f6a25922ba00769f3e5fde28528",
-  "calc_func_unchanged_since_report": true,
+  "calc_func_unchanged_since_report": false,
   "answer_bank": {
-    "rows": 4733531,
-    "matched": 4690525,
-    "failed": 43006,
+    "rows": 4982165,
+    "matched": 4980047,
+    "failed": 2118,
     "counts": {
-      "last_bit": 22139,
-      "larger_numeric": 2091,
-      "other_mismatch": 1725,
-      "refused": 14982,
-      "unread": 5,
-      "excluded": 2064
+      "last_bit": 0,
+      "larger_numeric": 1420,
+      "other_mismatch": 670,
+      "refused": 2,
+      "unread": 0,
+      "excluded": 26
     },
-    "pass_rate": 0.9909146047633363
+    "pass_rate": 0.9995748836098363
   },
   "corpus": {
-    "formula_cells": 78264,
-    "matched": 77036,
-    "inclusive_failed": 1228,
-    "pass_rate": 0.9843095165082285
+    "formula_cells": 78392,
+    "matched": 78368,
+    "inclusive_failed": 24,
+    "pass_rate": 0.999693846310848
   },
   "rule": "Last-bit: finite numeric mismatches <=16 ULP; larger numeric: >16 ULP. This split is triage, not a relaxed verdict. Every mismatch, refusal, unread, missing, pending, external and circular-policy cell remains an inclusive failure. Corpus labels follow exact single-cell aliases, infer calls from formula spelling and unwrap INDEX selections; unresolved references and infix operators remain explicit. Bank functions use canonical judge identities. Counts are observations per source; corpus and bank may overlap and must not be added as unique calls. Bank reference/locale context gaps remain failures, not proven numerical defects. Rows are ordered by corpus mismatches plus refusals, then corpus larger differences, then bank nonpasses.",
   "sources": {
     "docs/generated/problem-functions.json": "1bec17a24ab5ecbd817f1bcc90ace9ea072f400546effe1cafe0284fc44ed976",
     "docs/generated/numeric-fingerprints.json": "3f5d16d289cd36f0539eab4c91e2fdacd650013290a3d7652ed2cade994d4fc6",
-    "crates/calc-func/witness-status.tsv": "94381c49dc48a9725bf45705b16b50461ab3752e2f0711c6823fbe4dd4feb194",
-    "crates/calc-func/witness-differences.tsv": "4f824aca054a6582334ed0d97c99f74329a83ee81fc4e372735bdd4281edbb71",
+    "crates/calc-func/witness-status.tsv": "b09771bd351b38f5a93651e5efdfeb625cd388f4e84efce21851f11a7586a490",
+    "crates/calc-func/witness-differences.tsv": "be3de2b11db00938164f9d5b60f70a9115c430e42e29ae8c00c6a5dae45c6b53",
     "crates/calc-fml/src/eval/builtins.rs": "93f2704bed4829a4f82e7fbe75c8854506f8209a27013e5947c5e96b6e69d55d"
   }
 }
