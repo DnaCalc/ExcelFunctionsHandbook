@@ -9,10 +9,11 @@ pub const SOURCE: &str = "content/excel-hangs/EXCEL-HANGS.md";
 pub const TITLE: &str = "Formulas that hang or crash Excel";
 
 /// What happens, as a heading, an entry of the table and the words of a function page.
-const OUTCOMES: [(&str, &str, &str, &str); 4] = [
+const OUTCOMES: [(&str, &str, &str, &str); 5] = [
     ("excel-ended", "Excel crashes", "Crash", "Can crash Excel."),
     ("no-answer", "Excel gives no answer", "No answer", "Can keep Excel busy without an answer."),
     ("slow", "Excel takes very long", "Very slow", "Can take Excel very long."),
+    ("service-only", "Only our service got no answer so far", "No answer to our service", "Gave our service no answer in time."),
     ("not-a-hang", "It only looks like a hang", "Not a hang", "Can look like a hang."),
 ];
 
@@ -29,6 +30,16 @@ pub fn load(repo: &Path) -> Result<Vec<Value>, String> {
         }
     }
     Ok(cases)
+}
+
+/// A case's heading. Our service's time limit alone doesn't show a hang: Excel may be waiting at a message box.
+fn outcome(case: &Value) -> &str {
+    let failed_in_plain_excel = case["readings"].as_array().into_iter().flatten()
+        .any(|reading| s(&reading["how"]).contains("plain Excel") && reading["outcome"] != "answered");
+    match s(&case["outcome"]) {
+        "no-answer" | "slow" if !failed_in_plain_excel => "service-only",
+        own => own,
+    }
 }
 
 fn texts(value: &Value) -> Vec<&str> {
@@ -90,8 +101,8 @@ fn function_links(case: &Value, from: &str) -> String {
 /// The page: `prose`, a table of all cases and a section for each.
 pub fn page(cases: &[Value], prose: &str) -> String {
     let mut html = format!("<p class=\"eyebrow\">From the measurement record</p><h1>{TITLE}</h1><article>{prose}</article><h2 id=\"cases\">All cases</h2><div class=\"table-scroll\"><table><thead><tr><th>Function</th><th>What sets it off</th><th>Outcome</th><th>How sure</th></tr></thead><tbody>");
-    for (outcome, _, label, _) in OUTCOMES {
-        for case in cases.iter().filter(|case| case["outcome"] == outcome) {
+    for (kind, _, label, _) in OUTCOMES {
+        for case in cases.iter().filter(|case| outcome(case) == kind) {
             html += &format!(
                 "<tr><td>{}</td><td><a href=\"#{}\">{}</a></td><td>{label}</td><td>{}</td></tr>",
                 esc(&texts(&case["functions"]).join(", ")), s(&case["id"]), esc(&first_up(s(&case["title"]))), status(case)
@@ -99,9 +110,13 @@ pub fn page(cases: &[Value], prose: &str) -> String {
         }
     }
     html += "</tbody></table></div>";
-    for (outcome, heading, ..) in OUTCOMES {
-        html += &format!("<h2 id=\"{outcome}\">{heading}</h2>");
-        for case in cases.iter().filter(|case| case["outcome"] == outcome) {
+    for (kind, heading, ..) in OUTCOMES {
+        let mine: Vec<_> = cases.iter().filter(|case| outcome(case) == kind).collect();
+        if mine.is_empty() {
+            continue;
+        }
+        html += &format!("<h2 id=\"{kind}\">{heading}</h2>");
+        for case in mine {
             html += &section(case);
         }
     }
@@ -146,10 +161,12 @@ fn section(case: &Value) -> String {
 pub fn of_function(cases: &[Value], name: &str, dest: &str) -> String {
     let mine = cases.iter().filter(|case| texts(&case["functions"]).contains(&name));
     mine.map(|case| {
-        let words = OUTCOMES.iter().find(|(outcome, ..)| case["outcome"] == *outcome).map_or("", |outcome| outcome.3);
+        let words = OUTCOMES.iter().find(|(kind, ..)| outcome(case) == *kind).map_or("", |outcome| outcome.3);
         // A plain Excel, or a second asking, has not shown these to fail.
         let words = if case["outcome"] == "excel-ended" && case["status"] != "repeated" { "Crashed Excel in some of our runs." } else { words };
-        let sure = if status(case) == "Repeated" { "" } else { " Seen only once or in passing, or not confirmed in a plain Excel, so our test setup may be the cause." };
+        let sure = if outcome(case) == "service-only" {
+            " No plain Excel has shown it, so our test setup may be the cause."
+        } else if status(case) == "Repeated" { "" } else { " Seen only once or in passing, or not confirmed in a plain Excel, so our test setup may be the cause." };
         format!(
             "<section class=\"note\"><h3>{words}</h3><p>{} {}{sure} <a href=\"{}#{}\">The full record</a></p></section>",
             esc(s(&case["pattern"])), esc(s(&case["avoid"])), esc(&relative(dest, DEST)), s(&case["id"])
@@ -178,6 +195,8 @@ mod tests {
         }
         assert!(of_function(&cases, "PIVOTBY", "functions/PIVOTBY.html").contains("Can crash Excel."));
         assert!(of_function(&cases, "UNIQUE", "functions/UNIQUE.html").contains("Crashed Excel in some of our runs."));
+        assert!(of_function(&cases, "GAMMA.DIST", "functions/GAMMA.DIST.html").contains("Can keep Excel busy"));
+        assert!(of_function(&cases, "RANDARRAY", "functions/RANDARRAY.html").contains("our test setup may be the cause"));
         assert!(of_function(&cases, "SUM", "functions/SUM.html").is_empty());
     }
 

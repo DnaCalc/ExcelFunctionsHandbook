@@ -20,15 +20,16 @@ The Esc key, which stops an ordinary long calculation, had no effect on the one 
 Something in our own setup could cause such a failure, so we say what each reading rests on.
 
 - **The computer.** Every reading so far comes from one Windows PC with an AMD Ryzen 7 4800H processor, one installation of Microsoft 365 Excel (version 16.0, 64-bit) and South African English settings. No case has been repeated on another machine.
-- **Our service.** Most questions were put to Excel by a program. We have begun to type the cases into a plain Excel, in safe mode and without add-ins. PIVOTBY, REGEXREPLACE and SORTBY ended that Excel too, SORTBY in most runs but not in all. FORECAST.ETS, GAMMA.DIST, POISSON.DIST and BETA.DIST gave it no answer in five minutes. RANDARRAY answered there at once, so its case may come from our service. UNIQUE hasn't failed there. The others are still to come.
+- **Our service.** Most questions were put to Excel by a program. We have begun to type the cases into a plain Excel, in safe mode and without add-ins. PIVOTBY, REGEXREPLACE and SORTBY ended that Excel too, SORTBY in most runs but not in all. FORECAST.ETS, GAMMA.DIST, POISSON.DIST and BETA.DIST gave it no answer in five minutes. RANDARRAY answered there at once, so its case may come from our service. UNIQUE hasn't failed there.
 - **Load on the machine.** A busy PC can make a quick formula look stuck. Four of the first five hangs that our fuzzer reported were of this kind. A case is now asked again alone, and an easy question must be answered quickly before and after it.
+- **A message box.** Excel can stop at a box such as "Excel ran out of resources while attempting to calculate one or more formulas". A program that waits for an answer then sees the same as in a hang, but Excel is idle. Two of our finds turned out to be this and are not listed. So a case that only our service has met stands [under its own heading](#service-only) until we have typed it into a plain Excel.
 - **Our waiting.** Our service once waited for a cell that Excel had already given up on, and called that a hang. See [the array that is not calculated](#not-calculated).
 - **Our own faults.** Errors inside our service were once listed as Excel crashes, for GETPIVOTDATA and WEEKNUM among others. Those are not on this page.
 - **What Windows recorded.** For the four crashes, Windows wrote down that EXCEL.EXE ended, with an error code, at the moments when we asked. So Excel itself failed, and not only our connection to it. PIVOTBY, REGEXREPLACE and SORTBY need nothing but Excel. UNIQUE has ended it only when a program put the question. UNIQUE and SORTBY can give a right answer first and end Excel on the same formula later.
 
 *Repeated* below means that Excel failed on the case each time it was asked alone, or on several questions of the same pattern. *Preliminary* means that we have seen it only once or in passing, or that a plain Excel answered it, and that our setup may still be the cause.
 
-"No answer" always means no answer within the time we waited. Most of these are probably loops that never end, but only a longer wait or a reason in the arithmetic can show that. Likely causes are our inference from which inputs fail and which don't. We have not looked inside Excel.
+"No answer" always means no answer within the time we waited. In a plain Excel that was five minutes with a processor core busy. Most of these are probably loops that never end, but only a longer wait or a reason in the arithmetic can show that. Likely causes are our inference from which inputs fail and which don't. We have not looked inside Excel.
 
 ## Across versions
 
