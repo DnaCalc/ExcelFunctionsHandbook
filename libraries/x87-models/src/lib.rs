@@ -24,11 +24,12 @@
 //! * [`Model::Rounded`]: no processor's answer. It is the mathematical value rounded once, to
 //!   compare the others with.
 //!
-//! The README has the counts. Anything we have not compared returns [`NotModelled`] in place of a
-//! guess: zeros, infinities, NaNs, subnormal numbers, and operands outside an instruction's range.
+//! The README has the counts. Zeros, infinities, NaNs, invalid encodings and subnormal numbers are
+//! covered as well. Where the processors give no answer, a call returns [`NotModelled`].
 
 #[allow(dead_code)]
 mod soft87;
+mod special;
 
 use soft87::{Exact128, Ext80};
 use std::fmt;
@@ -78,15 +79,6 @@ impl F80 {
     /// The nearest `f64`, as `FSTP qword` stores it when rounding to nearest.
     pub fn to_f64(self) -> f64 {
         soft87::ext_to_f64(&Ext80(self.0), Rounding::Nearest.control_word())
-    }
-
-    fn is_normal(self) -> bool {
-        !matches!(self.sign_exponent() & 0x7fff, 0 | 0x7fff) && self.significand() >> 63 == 1
-    }
-
-    /// The exponent of the leading bit: 0 for a number from 1 up to 2.
-    fn exponent(self) -> i32 {
-        i32::from(self.sign_exponent() & 0x7fff) - 16383
     }
 
     fn is_negative(self) -> bool {
@@ -143,93 +135,139 @@ impl Rounding {
     }
 }
 
-/// The operands, or the result, lie outside what we compared with a processor.
+/// There is no answer to give: the processors have none, or [`Model::Rounded`] has none.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct NotModelled;
 
 impl fmt::Display for NotModelled {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("operand or result outside what was compared with a processor")
+        f.write_str("operand outside the range of the instruction")
     }
 }
 
 impl std::error::Error for NotModelled {}
 
-/// `2^x - 1`, for `x` from -1 to 1.
+/// `2^x - 1`, for `x` from -1 to 1. The processors return a larger `x` unchanged, and minus
+/// infinity gives -1; [`Model::Rounded`] declines those.
 pub fn f2xm1(x: F80, model: Model, rounding: Rounding) -> Result<F80, NotModelled> {
-    if x.exponent() > 0 || x.exponent() == 0 && !x.is_one() {
-        return Err(NotModelled);
+    if let Some(answer) = special::nan(&[x]) {
+        return Ok(answer);
     }
-    if model == Model::Rounded && x.is_one() {
+    if x.is_infinite() && x.is_negative() {
+        return Ok(F80::from_f64(-1.0));
+    }
+    if x.is_zero() || x.is_infinite() {
+        return Ok(x);
+    }
+    if x.power() > 0 || x.power() == 0 && !x.is_one() {
+        return if model == Model::Rounded { Err(NotModelled) } else { Ok(x) };
+    }
+    // AMD's processors do form the 1, and fall just short of it if rounding down.
+    if x.is_one() && (model != Model::Amd || x.is_negative()) {
         return Ok(if x.is_negative() { F80::from_f64(-0.5) } else { x });
     }
-    single(x, model, rounding, [soft87::intel::ext_f2xm1, soft87::amd::ext_f2xm1], soft87::exact_f2xm1)
+    // So far down the result is x ln 2, which can be scaled.
+    let to = if x.power() < SMALL { SMALL } else { x.power() };
+    let moved = x.moved_to(to);
+    let call = single(moved, model, [soft87::intel::ext_f2xm1, soft87::amd::ext_f2xm1], soft87::exact_f2xm1);
+    Ok(special::scaled(call, to - x.power(), rounding))
 }
 
-/// `y * log2(x)`, for `x` above 0. This is the x87's only general logarithm: `y` = ln 2 gives ln x.
+/// `y * log2(x)`. This is the x87's only general logarithm: `y` = ln 2 gives ln x.
+/// An `x` below 0 gives the NaN of an invalid operation.
 pub fn fyl2x(y: F80, x: F80, model: Model, rounding: Rounding) -> Result<F80, NotModelled> {
-    if x.is_negative() || x.is_one() {
-        return Err(NotModelled);
+    if let Some(answer) = special::nan(&[y, x]) {
+        return Ok(answer);
     }
-    pair(y, x, model, rounding, [soft87::intel::ext_fyl2x, soft87::amd::ext_fyl2x], soft87::exact_fyl2x)
+    let ordinary = |v: F80| !v.is_zero() && !v.is_infinite();
+    if !ordinary(y) || !ordinary(x) || x.is_negative() || x.is_one() {
+        return Ok(F80(soft87::ext_fyl2x(&Ext80(y.0), &Ext80(x.0), rounding.control_word()).0));
+    }
+    // The result can lie outside the range where the model's own does not.
+    let to = y.power().clamp(-16000, 16000);
+    let call = pair(y.moved_to(to), x, model, [soft87::intel::ext_fyl2x, soft87::amd::ext_fyl2x], soft87::exact_fyl2x);
+    Ok(special::scaled(call, to - y.power(), rounding))
 }
 
 /// The angle of the point (`x`, `y`) in radians: the arctangent of `y / x`, in the right quadrant.
 pub fn fpatan(y: F80, x: F80, model: Model, rounding: Rounding) -> Result<F80, NotModelled> {
-    pair(y, x, model, rounding, [soft87::intel::ext_fpatan, soft87::amd::ext_fpatan], soft87::exact_fpatan)
+    if let Some(answer) = special::nan(&[y, x]) {
+        return Ok(answer);
+    }
+    let ordinary = |v: F80| !v.is_zero() && !v.is_infinite();
+    if !ordinary(y) || !ordinary(x) {
+        return Ok(F80(soft87::ext_fpatan(&Ext80(y.0), &Ext80(x.0), rounding.control_word()).0));
+    }
+    // Only y / x counts. If it is very small and x above 0, it is the result, and can be scaled.
+    let ratio = y.power() - x.power();
+    let to = if ratio < SMALL && !x.is_negative() { SMALL } else { ratio };
+    let (y, x) = if to.abs() < 16000 { (y.moved_to(to), x.moved_to(0)) } else { (y, x) };
+    let call = pair(y, x, model, [soft87::intel::ext_fpatan, soft87::amd::ext_fpatan], soft87::exact_fpatan);
+    Ok(special::scaled(call, to - ratio, rounding))
 }
 
-/// The tangent of `x` radians, for `x` below 2^62 in size.
+/// The tangent of `x` radians, for `x` below 2^63 in size. From there on the processors give no
+/// answer, and this declines; the Intel model declines from 2^62.
 ///
 /// The processors reduce a large angle with a value of pi that has 66 bits, so their answers move
 /// away from the true tangent as `x` grows. The Intel and AMD models do the same.
 /// [`Model::Rounded`] uses enough of pi to stay with the true tangent.
 pub fn fptan(x: F80, model: Model, rounding: Rounding) -> Result<F80, NotModelled> {
-    if x.exponent() >= 62 {
+    if let Some(answer) = special::nan(&[x]) {
+        return Ok(answer);
+    }
+    if x.is_infinite() {
+        return Ok(special::INDEFINITE);
+    }
+    if x.is_zero() {
+        return Ok(x);
+    }
+    // The Intel model's reduction does not reach the last power of 2.
+    if x.power() >= if model == Model::Intel { 62 } else { 63 } {
         return Err(NotModelled);
     }
-    single(x, model, rounding, [soft87::intel::ext_tan, soft87::amd::ext_tan], soft87::exact_tan)
+    let to = if x.power() < SMALL { SMALL } else { x.power() };
+    let call = single(x.moved_to(to), model, [soft87::intel::ext_tan, soft87::amd::ext_tan], soft87::exact_tan);
+    Ok(special::scaled(call, to - x.power(), rounding))
 }
+
+/// The leading bit of numbers so small that `2^x - 1`, the tangent and the arctangent can be
+/// scaled by powers of 2.
+const SMALL: i32 = -200;
 
 fn pair(
     y: F80,
     x: F80,
     model: Model,
-    rounding: Rounding,
     makers: [fn(&Ext80, &Ext80, u16) -> Ext80; 2],
     exact: fn(&Ext80, &Ext80) -> Option<Exact128>,
-) -> Result<F80, NotModelled> {
-    let cw = rounding.control_word();
+) -> impl Fn(Rounding) -> F80 {
     let (a, b) = (Ext80(y.0), Ext80(x.0));
-    finish([y, x], || match model {
-        Model::Intel => Some(makers[0](&a, &b, cw)),
-        Model::Amd => Some(makers[1](&a, &b, cw)),
-        Model::Rounded => exact(&a, &b).map(|value| value.round(cw)),
-    })
+    move |rounding| {
+        let cw = rounding.control_word();
+        F80(match model {
+            Model::Rounded if let Some(value) = exact(&a, &b) => value.round(cw).0,
+            Model::Intel => makers[0](&a, &b, cw).0,
+            _ => makers[1](&a, &b, cw).0,
+        })
+    }
 }
 
 fn single(
     x: F80,
     model: Model,
-    rounding: Rounding,
     makers: [fn(&Ext80, u16) -> Ext80; 2],
     exact: fn(&Ext80) -> Option<Exact128>,
-) -> Result<F80, NotModelled> {
-    let cw = rounding.control_word();
+) -> impl Fn(Rounding) -> F80 {
     let a = Ext80(x.0);
-    finish([x], || match model {
-        Model::Intel => Some(makers[0](&a, cw)),
-        Model::Amd => Some(makers[1](&a, cw)),
-        Model::Rounded => exact(&a).map(|value| value.round(cw)),
-    })
-}
-
-/// Normal numbers in, a normal number out.
-fn finish<const N: usize>(operands: [F80; N], call: impl FnOnce() -> Option<Ext80>) -> Result<F80, NotModelled> {
-    if !operands.iter().all(|x| x.is_normal()) {
-        return Err(NotModelled);
+    move |rounding| {
+        let cw = rounding.control_word();
+        F80(match model {
+            Model::Rounded if let Some(value) = exact(&a) => value.round(cw).0,
+            Model::Intel => makers[0](&a, cw).0,
+            _ => makers[1](&a, cw).0,
+        })
     }
-    call().map(|x| F80(x.0)).filter(|x| x.is_normal()).ok_or(NotModelled)
 }
 
 #[cfg(doctest)]

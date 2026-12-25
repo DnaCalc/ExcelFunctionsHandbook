@@ -8,10 +8,10 @@ The page [The x87: where Intel and AMD differ](https://handbook.dnacalc.com/x87/
 
 | Function | Instruction | Calculates | Operands |
 |---|---|---|---|
-| `f2xm1(x)` | F2XM1 | 2^x - 1 | x from -1 to 1 |
-| `fyl2x(y, x)` | FYL2X | y · log2(x) | x above 0, not 1 |
+| `f2xm1(x)` | F2XM1 | 2^x - 1 | x from -1 to 1; a larger x comes back unchanged, as from the processor |
+| `fyl2x(y, x)` | FYL2X | y · log2(x) | x above 0; below it the answer is a NaN |
 | `fpatan(y, x)` | FPATAN | the angle of the point (x, y) | any |
-| `fptan(x)` | FPTAN | tan x | x below 2^62 in size |
+| `fptan(x)` | FPTAN | tan x | x below 2^63 in size |
 
 ## Rust
 
@@ -33,7 +33,7 @@ assert_eq!(intel.to_f64(), 4.8022161381804276);
 assert_eq!(amd.to_f64(), 4.8022161381804285);
 ```
 
-A call returns `Err(NotModelled)` for what we have not compared with a processor: zeros, infinities, NaNs, subnormal numbers, and operands outside the table above.
+Zeros, infinities, NaNs, invalid encodings and subnormal numbers get the processor's answer too. A call returns `Err(NotModelled)` where the processor gives no answer, which is FPTAN from 2^63 on, for the last power of 2 before that in the Intel model, and where `Model::Rounded` has no value to offer.
 
 ## C
 
@@ -61,7 +61,15 @@ if (x87_f2xm1(&x, X87_AMD, X87_NEAREST, &result) == X87_OK) { /* ... */ }
 | FPTAN, 1 to 2^40 | 28 | 222,306 | 3,752,539 |
 <!-- end of counts -->
 
-Every one of the Intel model's misses was one ULP of the 80 bits. Work to remove them goes on. Run it on your own computer, in about half a minute:
+**Special numbers.** We listed every zero, infinity, NaN, invalid encoding, smallest, largest and edge number, took them singly and in all pairs, and added random subnormal numbers and random results at both ends of the range: 76,848 answers from each maker.
+
+| | Intel model | AMD model |
+|---|---:|---:|
+| Special numbers that differ from the maker's processor | 673 | 0 |
+
+Of the 673, 653 have one cause. For a power of 2 below 1, Intel's FYL2X takes a logarithm that is short of the whole number by one unit in its 67th bit, and the model takes the whole number. The answers are in [tests/answers](tests/answers), the AMD ones from two processors of family 23, and `cargo test` compares with them. `cargo run --release --example special` asks your own processor.
+
+In the table before it, every one of the Intel model's misses was one ULP of the 80 bits. Work to remove them goes on. Run it on your own computer, in about half a minute:
 
 ```sh
 cargo run --release --example compare 1000000 20261225

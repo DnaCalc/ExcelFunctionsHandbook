@@ -74,7 +74,8 @@
       memory.set(kind === "ln" ? LN2 : widen(y ?? 1), 10);
       const one = kind === "f2xm1" || kind === "fptan";
       const code = one ? library[`x87_${kind}`](at, model, 0, at + 20) : library[kind === "ln" ? "x87_fyl2x" : `x87_${kind}`](at + 10, at, model, 0, at + 20);
-      if (code !== 0) return clear({ ln: "ln x needs an x above 0, other than 1.", fyl2x: "This needs an x above 0, other than 1.", f2xm1: "F2XM1 takes an x from −1 to 1.", fptan: "FPTAN takes an x below 2^62, about 4.6E+18, in size." }[kind] ?? "The answer is outside the range the library covers.");
+      const biased = new DataView(library.memory.buffer).getUint16(at + 28, true) & 0x7fff;
+      if (code !== 0 || biased === 0 || biased === 0x7fff) return clear({ ln: "ln x needs an x above 0, other than 1.", fyl2x: "This needs an x above 0, other than 1.", f2xm1: "F2XM1 takes an x from −1 to 1.", fptan: "FPTAN takes an x below 2^62, about 4.6E+18, in size." }[kind] ?? "The answer is outside the range the library covers.");
       const long = parts(memory.slice(20, 30));
       answers.push({ name, long, exact: decimal(long, 21), cell: store(long) });
     }

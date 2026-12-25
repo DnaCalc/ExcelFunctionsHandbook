@@ -30,23 +30,71 @@ fn a_logarithm_and_an_angle_read_on_amd() {
 }
 
 #[test]
-fn what_was_not_compared_is_declined() {
-    let one = F80::from_f64(1.0);
+fn an_answer_that_no_processor_gives_is_declined() {
     for model in [Model::Intel, Model::Amd, Model::Rounded] {
-        for odd in [0.0, f64::NAN, f64::INFINITY].map(F80::from_f64) {
-            assert_eq!(f2xm1(odd, model, N), Err(NotModelled));
-            assert_eq!(fyl2x(one, odd, model, N), Err(NotModelled));
-            assert_eq!(fpatan(odd, one, model, N), Err(NotModelled));
-            assert_eq!(fptan(odd, model, N), Err(NotModelled));
-        }
-        assert_eq!(f2xm1(F80::from_f64(1.5), model, N), Err(NotModelled));
-        assert_eq!(fyl2x(one, F80::from_f64(-2.0), model, N), Err(NotModelled));
         assert_eq!(fptan(F80::from_f64(1e19), model, N), Err(NotModelled));
-        // y / x below the smallest normal number.
-        assert_eq!(fpatan(F80::from_parts(1, 1 << 63), F80::from_f64(4.0), model, N), Err(NotModelled));
-        assert_eq!(f2xm1(one, model, N), Ok(one));
-        assert_eq!(fyl2x(one, F80::from_f64(8.0), model, N), Ok(F80::from_f64(3.0)));
     }
+    assert_eq!(f2xm1(F80::from_f64(1.5), Model::Rounded, N), Err(NotModelled));
+}
+
+#[test]
+fn the_rounded_value_of_small_and_special_numbers() {
+    let (one, least) = (F80::from_f64(1.0), F80::from_parts(0, 1));
+    let model = Model::Rounded;
+    assert_eq!(f2xm1(one, model, N), Ok(one));
+    assert_eq!(fyl2x(one, F80::from_f64(8.0), model, N), Ok(F80::from_f64(3.0)));
+    assert_eq!(fyl2x(one, one, model, N), Ok(F80::from_f64(0.0)));
+    assert_eq!(fpatan(least, F80::from_f64(3.0), model, N), Ok(F80::from_f64(0.0)));
+    assert_eq!(fpatan(least, F80::from_f64(3.0), model, Rounding::Up), Ok(least));
+    // ln 2 of the smallest number is more than half of it.
+    assert_eq!(f2xm1(least, model, N), Ok(least));
+}
+
+/// Compares with what `examples/special.rs` wrote on a processor; returns the lines that differ.
+fn misses(answers: &str, model: Model) -> Vec<&str> {
+    let mut missed = Vec::new();
+    for line in answers.lines().skip(1) {
+        let [name, y, x, letters, first, second, _] = line.split('\t').collect::<Vec<_>>()[..] else { panic!("{line}") };
+        let x = hex(x);
+        let y = if y == "-" { x } else { hex(y) };
+        // FPTAN leaves a 1 above its result, and nothing if the operand is too large.
+        let real = if name != "FPTAN" { Ok(hex(first)) } else if second == "-" { Err(NotModelled) } else { Ok(hex(second)) };
+        for letter in letters.chars() {
+            let rounding = match letter {
+                'n' => Rounding::Nearest,
+                'd' => Rounding::Down,
+                'u' => Rounding::Up,
+                _ => Rounding::TowardZero,
+            };
+            let ours = match name {
+                "F2XM1" => f2xm1(x, model, rounding),
+                "FYL2X" => fyl2x(y, x, model, rounding),
+                "FPATAN" => fpatan(y, x, model, rounding),
+                _ => fptan(x, model, rounding),
+            };
+            if ours != real {
+                missed.push(line);
+            }
+        }
+    }
+    missed
+}
+
+#[test]
+fn special_numbers_as_amd() {
+    assert_eq!(misses(include_str!("answers/amd-23.tsv"), Model::Amd), Vec::<&str>::new());
+}
+
+#[test]
+fn special_numbers_as_intel() {
+    let missed = misses(include_str!("answers/intel-6-207.tsv"), Model::Intel);
+    // Known: an Intel processor's logarithm of a power of 2 below 1 is short of the whole number
+    // by one unit in its 67th bit. The model takes the whole number.
+    let (halves, others): (Vec<_>, Vec<_>) = missed.into_iter().partition(|line| {
+        let x = hex(line.split('\t').nth(2).unwrap());
+        line.starts_with("FYL2X") && x.sign_exponent() < 0x3fff && x.significand().is_power_of_two()
+    });
+    assert_eq!((halves.len(), others.len()), (653, 20), "{others:#?}");
 }
 
 #[test]
