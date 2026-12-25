@@ -2,7 +2,7 @@
 
 Four x87 instructions in software, answering as an Intel or as an AMD processor does.
 
-The x87 is the part of a PC processor that calculates with 80-bit numbers. It has single instructions for logarithms, powers of 2, tangents and arctangents, and Intel's and AMD's processors sometimes give different last bits for them. Use this library to get either maker's answer on any machine: to reproduce a result from another computer, or to give the same answers everywhere.
+The x87 is the part of a PC processor that calculates with 80-bit numbers. It has single instructions for logarithms, powers of 2, tangents and arctangents, and Intel's and AMD's processors sometimes give answers for them that are one ULP apart, a ULP (unit in the last place) being the gap between two neighbouring numbers. One ULP can grow in later calculations, so it matters which maker's answer you start from. Use this library to get either maker's answer on any machine: to reproduce a result from another computer, or to give the same answers everywhere.
 
 The page [The x87: where Intel and AMD differ](https://handbook.dnacalc.com/x87/index.html) in the Handbook of Excel Functions explains the background.
 
@@ -61,7 +61,7 @@ if (x87_f2xm1(&x, X87_AMD, X87_NEAREST, &result) == X87_OK) { /* ... */ }
 | FPTAN, 1 to 2^40 | 28 | 222,306 | 3,752,539 |
 <!-- end of counts -->
 
-Every one of the Intel model's misses was one step in the last of the 80 bits. Run it on your own computer, in about half a minute:
+Every one of the Intel model's misses was one ULP of the 80 bits. Work to remove them goes on. Run it on your own computer, in about half a minute:
 
 ```sh
 cargo run --release --example compare 1000000 20261225

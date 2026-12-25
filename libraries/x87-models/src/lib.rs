@@ -20,7 +20,7 @@
 //! * [`Model::Amd`]: no known difference from the processors we compared with, on ordinary numbers.
 //! * [`Model::Intel`]: very close. About 1 result in 1,600 of `F2XM1` differs, about 1 in 22 of
 //!   `FYL2X` where its number is from 7/8 to 9/8, and fewer than 1 in 20,000 elsewhere. Every
-//!   difference we have seen is one step in the last of the 80 bits.
+//!   difference we have seen is one ULP (unit in the last place) of the 80 bits.
 //! * [`Model::Rounded`]: no processor's answer. It is the mathematical value rounded once, to
 //!   compare the others with.
 //!

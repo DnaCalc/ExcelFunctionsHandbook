@@ -89,9 +89,11 @@
     table.hidden = false;
     const [intel, amd, rounded] = answers;
     const same = (a, b) => a.long.significand === b.long.significand && a.long.power === b.long.power;
+    const gap = intel.long.significand - amd.long.significand;
+    const apart = intel.long.power === amd.long.power && (gap === 1n || gap === -1n) ? "are 1 ULP of the 80 bits apart" : "differ in the 80 bits";
     output.textContent = (same(intel, amd) ? "Intel and AMD agree on all 80 bits."
-      : intel.cell?.value === amd.cell?.value ? "Intel and AMD differ in the 80-bit answer, but the cell gets the same number."
-      : "Intel and AMD differ, also in the number that a cell would keep.")
+      : intel.cell?.value === amd.cell?.value ? `Intel and AMD ${apart}. Rounded for a cell, they become the same number.`
+      : `Intel and AMD ${apart}, and the numbers that a cell keeps differ as well.`)
       + (rounded.cell && amd.cell && Math.abs(rounded.cell.value - amd.cell.value) > 1e-14 * Math.abs(rounded.cell.value) ? " Both are far from the true value, because they use a value of pi with 66 bits." : "");
   }
   const showY = () => { yRow.hidden = !["fyl2x", "fpatan"].includes(instruction.value); };
