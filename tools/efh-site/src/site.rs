@@ -1,5 +1,5 @@
 use crate::{
-    checks, excel_hangs, implementation, implementation::CalcFunc, markdown::Renderer, reference, util::*,
+    checks, excel_hangs, implementation, implementation::CalcFunc, markdown::Renderer, reference, util::*, x87,
 };
 use regex::Regex;
 use serde_json::{json, Value};
@@ -369,6 +369,8 @@ fn generate(repo: &Path, out: &Path, input: &Inputs) -> Result<(), String> {
     write(out, "assets/style.css", CSS)?;
     write(out, "assets/site.js", JS)?;
     write(out, "assets/eval-worker.js", include_str!("eval-worker.js"))?;
+    write(out, "assets/x87.js", x87::JS)?;
+    std::fs::copy(repo.join(x87::WASM), out.join("assets/x87_models.wasm")).map_err(|e| format!("{}: {e}", x87::WASM))?;
     let engine_dir = repo.join("site/engine");
     if engine_dir.join("engine_bg.wasm").is_file() {
         for path in files(&engine_dir)? {
@@ -428,6 +430,7 @@ fn generate(repo: &Path, out: &Path, input: &Inputs) -> Result<(), String> {
     }
     let hangs = excel_hangs::load(repo)?;
     routes.insert(excel_hangs::SOURCE.into(), excel_hangs::DEST.into());
+    routes.insert(x87::SOURCE.into(), x87::DEST.into());
     routes.insert("data/excel-hangs.json".into(), "api/excel-hangs.json".into());
     let series = json(&repo.join("content/lastbit/series.json"))?;
     let mut episodes = Vec::new();
@@ -492,7 +495,7 @@ fn generate(repo: &Path, out: &Path, input: &Inputs) -> Result<(), String> {
             std::fs::copy(&path, target).map_err(|e| e.to_string())?;
         }
     }
-    write(out, "llms.txt", "# The Handbook of Excel Functions\n\nCanonical open reference for Excel functions and operators.\n\n- Catalogue: https://handbook.dnacalc.com/api/index.json\n- Function page: https://handbook.dnacalc.com/functions/ROUND.html\n- Stable function JSON: https://handbook.dnacalc.com/api/functions/FUNC.ROUND.json\n- Formulas that hang or crash Excel, do not send them to a live Excel: https://handbook.dnacalc.com/api/excel-hangs.json\n- Schema: https://handbook.dnacalc.com/api/function-reference.schema.json\n- Evaluation: POST https://handbook.dnacalc.com/api/eval with {\"formula\":\"=ROUND(1.005,2)\"}\n- Contributions: POST https://handbook.dnacalc.com/api/contributions\n\nReplace ROUND with the case-sensitive function name, including dots; use operator IDs such as OP_ADD. All catalogue IDs resolve. JSON contains section_order, sections (Markdown), try_it, versions (Excel build and platform), implementations (language and suite), variants (difference, error_bound, onecalc_udf, and for recorded Excel environments excel_build_range, cpu, state, code and evidence), implementation_state (what we conclude about our own Rust, with counts) and sources. Pinned source snapshots use flavour excel-compatibility-candidate and suite null until admitted against a published Handbook suite. Empty lists mean no records, not proof of identical behaviour. OneCalc results are not Excel measurements. API errors and engine refusals must be preserved.\n")?;
+    write(out, "llms.txt", "# The Handbook of Excel Functions\n\nCanonical open reference for Excel functions and operators.\n\n- Catalogue: https://handbook.dnacalc.com/api/index.json\n- Function page: https://handbook.dnacalc.com/functions/ROUND.html\n- Stable function JSON: https://handbook.dnacalc.com/api/functions/FUNC.ROUND.json\n- Formulas that hang or crash Excel, do not send them to a live Excel: https://handbook.dnacalc.com/api/excel-hangs.json\n- Where Intel's and AMD's x87 instructions give different last digits, with a library that imitates either: https://handbook.dnacalc.com/x87/index.html\n- Schema: https://handbook.dnacalc.com/api/function-reference.schema.json\n- Evaluation: POST https://handbook.dnacalc.com/api/eval with {\"formula\":\"=ROUND(1.005,2)\"}\n- Contributions: POST https://handbook.dnacalc.com/api/contributions\n\nReplace ROUND with the case-sensitive function name, including dots; use operator IDs such as OP_ADD. All catalogue IDs resolve. JSON contains section_order, sections (Markdown), try_it, versions (Excel build and platform), implementations (language and suite), variants (difference, error_bound, onecalc_udf, and for recorded Excel environments excel_build_range, cpu, state, code and evidence), implementation_state (what we conclude about our own Rust, with counts) and sources. Pinned source snapshots use flavour excel-compatibility-candidate and suite null until admitted against a published Handbook suite. Empty lists mean no records, not proof of identical behaviour. OneCalc results are not Excel measurements. API errors and engine refusals must be preserved.\n")?;
     write(
         out,
         "api/function-reference.schema.json",
@@ -568,6 +571,8 @@ fn generate(repo: &Path, out: &Path, input: &Inputs) -> Result<(), String> {
     let prose = r.render(excel_hangs::SOURCE, excel_hangs::DEST, &read(&repo.join(excel_hangs::SOURCE))?, false);
     output(out, excel_hangs::DEST, excel_hangs::TITLE, &excel_hangs::page(&hangs, &prose))?;
     write(out, "api/excel-hangs.json", &serde_json::to_string_pretty(&excel_hangs::api(&hangs)).unwrap())?;
+    let prose = r.render(x87::SOURCE, x87::DEST, &x87::markdown(repo)?, false);
+    output(out, x87::DEST, x87::TITLE, &x87::page(&prose))?;
     note_pages(out, input, &mut r)?;
     function_index(repo, out, input)?;
     search_index(repo, out, input)?;
@@ -1344,7 +1349,7 @@ fn homepage(
             );
         }
     }
-    h+="</div><section class=\"card audience\"><h2>For engine builders, auditors, and the numerically curious</h2><p>Start with a function's call signature, read the recorded surprises, or follow the research behind an algorithm.</p><p><a href=\"notes/index.html\">Where Excel's answer is inaccurate</a> · <a href=\"excel-hangs/index.html\">Formulas that hang or crash Excel</a> · <a href=\"lastbit/index.html\">The Last Bit</a></p>";
+    h+="</div><section class=\"card audience\"><h2>For engine builders, auditors, and the numerically curious</h2><p>Start with a function's call signature, read the recorded surprises, or follow the research behind an algorithm.</p><p><a href=\"notes/index.html\">Where Excel's answer is inaccurate</a> · <a href=\"excel-hangs/index.html\">Formulas that hang or crash Excel</a> · <a href=\"x87/index.html\">Where Intel and AMD processors differ</a> · <a href=\"lastbit/index.html\">The Last Bit</a></p>";
     if let Some((_, dest, title, label)) = episodes.first() {
         h += &format!(
             "<p>{} <span class=\"small\">{label}</span></p>",

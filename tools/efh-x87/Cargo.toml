@@ -1,0 +1,11 @@
+[package]
+name = "efh-x87"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Copies the x87 software models from DnaCalc into libraries/x87-models and checks the copy"
+
+[workspace]
+
+[dependencies]
+regex = "1"

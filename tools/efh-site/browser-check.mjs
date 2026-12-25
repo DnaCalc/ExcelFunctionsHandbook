@@ -139,7 +139,7 @@ try {
       return value;
     } finally { clearTimeout(loadTimer); cdp?.close(); await browser.send("Target.closeTarget", { targetId }); }
   }
-  const routes = [["home", "index.html"], ["round", "functions/ROUND.html"], ["complex", complexPath], ["notes", "notes/index.html"], ["coverage", "coverage/index.html"], ["catalogue", "catalogue/index.html"], ["az", "catalogue/a-z.html"], ["implementation", "implementation/index.html"], ["code", "code/ported-excel_numeric-x87.html"], ["exp", "functions/EXP.html"], ["py", "functions/PY.html"], ["series", "lastbit/index.html"], ["contribute", "contribute/index.html"], ["lambda", "functions/LAMBDA.html"], ["operator", "functions/OP_TRIM_REF_BOTH.html"], ["parity", "functions/ISEVEN.html"]];
+  const routes = [["home", "index.html"], ["round", "functions/ROUND.html"], ["complex", complexPath], ["notes", "notes/index.html"], ["coverage", "coverage/index.html"], ["catalogue", "catalogue/index.html"], ["az", "catalogue/a-z.html"], ["implementation", "implementation/index.html"], ["code", "code/ported-excel_numeric-x87.html"], ["exp", "functions/EXP.html"], ["py", "functions/PY.html"], ["series", "lastbit/index.html"], ["contribute", "contribute/index.html"], ["x87", "x87/index.html"], ["lambda", "functions/LAMBDA.html"], ["operator", "functions/OP_TRIM_REF_BOTH.html"], ["parity", "functions/ISEVEN.html"]];
   for (const width of [390, 1440]) for (const mode of ["light", "dark"]) for (const [name, path] of routes) {
     const result = await withPage(path, width, mode, async cdp => {
       const metrics = await cdp.evaluate(`({width: innerWidth, client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth, heading: document.querySelector('h1').innerText, h1s: document.querySelectorAll('h1').length, scheme: getComputedStyle(document.body).backgroundColor, bytes: performance.getEntriesByType('resource').reduce((sum,r)=>sum+r.transferSize,0), duration: performance.getEntriesByType('navigation')[0].duration})`);
@@ -215,8 +215,19 @@ try {
     assert.equal(await cdp.evaluate(`document.documentElement.scrollWidth-document.documentElement.clientWidth`), 0);
   });
   report.checks.push("instant search: slash, names, local names, shared family names, descriptions, categories, keyboard");
-  await withPage("catalogue/index.html?state=close", 390, "light", async cdp => {
-    assert.ok(await cdp.evaluate(`[...document.querySelectorAll('[data-search]')].filter(el=>!el.hidden).every(el=>el.dataset.state==='close')`));
+  await withPage("x87/index.html", 390, "light", async cdp => {
+    const compare = async (instruction, x) => {
+      await cdp.evaluate(`{const f=document.querySelector('[data-x87]');f.elements.instruction.value=${JSON.stringify(instruction)};f.elements.x.value=${JSON.stringify(x)};f.requestSubmit()}`);
+      await new Promise(resolve => setTimeout(resolve, 300));
+      return cdp.evaluate(`document.querySelector('[data-x87]').innerText`);
+    };
+    const logarithm = await compare("ln", "121.78");
+    assert.ok(logarithm.includes("4.8022161381804276") && logarithm.includes("4.8022161381804285"), "Intel and AMD differ");
+    assert.ok((await compare("f2xm1", "3")).includes("takes an x from"), "an x out of range is declined");
+  });
+  report.checks.push("x87 page: both makers' logarithm, and an operand out of range");
+  await withPage("catalogue/index.html?state=differs", 390, "light", async cdp => {
+    assert.ok(await cdp.evaluate(`[...document.querySelectorAll('[data-search]')].filter(el=>!el.hidden).every(el=>el.dataset.state==='differs')`));
     assert.ok(await cdp.evaluate(`[...document.querySelectorAll('[data-search]')].some(el=>!el.hidden)`));
   });
   await withPage("functions/ROUND.html", 390, "dark", async cdp => {

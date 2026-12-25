@@ -1,0 +1,4188 @@
+// Copied by tools/efh-x87 from DnaCalc 5bf636f2d74afb31f71a87ba443116e5eecc220d, crates/calc-func/src/ported/excel_numeric/soft87.rs.
+// Do not edit: change it there and copy it again.
+//! The x87 in software: the 80-bit extended format and the x87 operations Excel's CRT
+//! sequences reach, in portable Rust, so the chains in [`super`] give the same bits on wasm32 as
+//! the hardware gives on x86_64.
+//!
+//! # What is emulated
+//! The extended format (64-bit significand with its explicit integer bit, 15-bit exponent) and,
+//! under any control word (precision 24/53/64, the four rounding modes):
+//! * `FADD`/`FSUB`/`FMUL`/`FDIV`/`FSQRT`/`FRNDINT`/`FSCALE`/`FPREM1`, exactly as IEEE 754 defines
+//!   them (one rounding of the exact result to the precision field);
+//! * the binary64 store (`FSTP qword`), including the subnormal range and overflow;
+//! * the ROM constants `FLDPI`, `FLDL2E`, `FLDL2T`, `FLDLN2`, `FLDLG2` and `FLD1`;
+//! * the transcendental instructions `F2XM1`, `FYL2X`, `FPATAN`, `FPTAN`, `FSIN` and `FCOS`, as
+//!   the exact function of their extended operands rounded once to the precision field. The
+//!   value is formed in a 128-bit software float (series after argument reduction) whose error
+//!   is far below the 64-bit rounding step.
+//!
+//! The hardware transcendental instructions are microcode, not specified to round correctly; the
+//! module tests measure where the exact-then-rounded form and the hardware differ, operation by
+//! operation and chain by chain (see `tests`).
+//!
+//! # Range
+//! Results stay inside the extended exponent range in every chain Excel runs; an extended result
+//! below `2^-16382` is flushed to zero (the hardware would give an extended subnormal), and
+//! `FPREM1` reduces in one exact step whatever the exponent difference (the hardware reports the
+//! quotient bits of its last partial step, which can differ when the difference is 64 or more).
+
+#![allow(clippy::many_single_char_names)]
+
+/// An x87 80-bit extended value as its memory image (`fstp tbyte`): bytes 0..8 hold the 64-bit
+/// significand with its explicit integer bit, bytes 8..10 the sign bit and the 15-bit exponent
+/// (bias 16383). The same image moves through the hardware (`fld tbyte`/`fstp tbyte`) unchanged.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Ext80(pub [u8; 10]);
+
+impl core::fmt::Debug for Ext80 {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let mut hex = String::with_capacity(20);
+        for b in self.0.iter().rev() {
+            hex.push_str(&format!("{b:02x}"));
+        }
+        write!(f, "Ext80(0x{hex})")
+    }
+}
+
+/// PC=64, round-to-nearest-even, all exceptions masked (Excel's control word, as measured).
+pub(crate) const CW_PC64_RN: u16 = 0x133F;
+/// PC=53 (double), round-to-nearest-even, all exceptions masked.
+pub(crate) const CW_PC53_RN: u16 = 0x123F;
+/// PC=24 (single), round-to-nearest-even, all exceptions masked.
+pub(crate) const CW_PC24_RN: u16 = 0x103F;
+
+/// The rounding-control field of a control word.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Rc {
+    Nearest,
+    Down,
+    Up,
+    Zero,
+}
+
+fn rc_of(cw: u16) -> Rc {
+    match (cw >> 10) & 3 {
+        0 => Rc::Nearest,
+        1 => Rc::Down,
+        2 => Rc::Up,
+        _ => Rc::Zero,
+    }
+}
+
+/// The significand width the precision-control field selects.
+fn precision_of(cw: u16) -> u32 {
+    match (cw >> 8) & 3 {
+        0 => 24,
+        2 => 53,
+        _ => 64,
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The format.
+// ---------------------------------------------------------------------------------------------
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Class {
+    Zero,
+    Finite,
+    Inf,
+    Nan,
+}
+
+/// An unpacked extended value: `sig * 2^(exp - 63)` with the top bit of `sig` set when finite.
+#[derive(Clone, Copy, Debug)]
+struct Unpacked {
+    neg: bool,
+    class: Class,
+    exp: i32,
+    sig: u64,
+}
+
+const BIAS: i32 = 16383;
+
+fn unpack(x: &Ext80) -> Unpacked {
+    let b = &x.0;
+    let sig = u64::from_le_bytes([b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]]);
+    let se = u16::from_le_bytes([b[8], b[9]]);
+    let neg = se & 0x8000 != 0;
+    let biased = (se & 0x7fff) as i32;
+    if biased == 0x7fff {
+        let class = if sig << 1 == 0 {
+            Class::Inf
+        } else {
+            Class::Nan
+        };
+        return Unpacked {
+            neg,
+            class,
+            exp: 0,
+            sig,
+        };
+    }
+    if sig == 0 {
+        return Unpacked {
+            neg,
+            class: Class::Zero,
+            exp: 0,
+            sig: 0,
+        };
+    }
+    // An extended subnormal (biased 0) has the exponent of biased 1; an unnormal is read by its
+    // value as well.
+    let exp0 = if biased == 0 { 1 - BIAS } else { biased - BIAS };
+    let lz = sig.leading_zeros() as i32;
+    Unpacked {
+        neg,
+        class: Class::Finite,
+        exp: exp0 - lz,
+        sig: sig << lz,
+    }
+}
+
+/// A positive extended value from its biased exponent and its significand, for constant tables.
+pub(crate) const fn ext_const(biased: u16, sig: u64) -> Ext80 {
+    let s = sig.to_le_bytes();
+    let e = biased.to_le_bytes();
+    Ext80([s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], e[0], e[1]])
+}
+
+fn pack_raw(neg: bool, biased: u16, sig: u64) -> Ext80 {
+    let mut out = [0u8; 10];
+    out[..8].copy_from_slice(&sig.to_le_bytes());
+    let se = biased | if neg { 0x8000 } else { 0 };
+    out[8..].copy_from_slice(&se.to_le_bytes());
+    Ext80(out)
+}
+
+fn zero(neg: bool) -> Ext80 {
+    pack_raw(neg, 0, 0)
+}
+
+fn inf(neg: bool) -> Ext80 {
+    pack_raw(neg, 0x7fff, 0x8000_0000_0000_0000)
+}
+
+/// The x87 "real indefinite" quiet NaN, the result of an invalid operation.
+fn indefinite() -> Ext80 {
+    pack_raw(true, 0x7fff, 0xC000_0000_0000_0000)
+}
+
+/// Packs a finite value `sig * 2^(exp - 63)` (top bit of `sig` set), already rounded.
+fn pack(neg: bool, exp: i32, sig: u64) -> Ext80 {
+    let biased = exp + BIAS;
+    if biased >= 0x7fff {
+        return inf(neg);
+    }
+    if biased <= 0 {
+        // Below the normal extended range: no chain reaches it (see the module docs).
+        return zero(neg);
+    }
+    pack_raw(neg, biased as u16, sig)
+}
+
+/// Where the discarded part of a value lies relative to half a unit of the kept part.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Rest {
+    Zero,
+    Below,
+    Half,
+    Above,
+}
+
+/// `v >> shift` rounded to an integer under `rc`, with `sticky` saying whether nonzero bits lie
+/// below `v`. `shift` may exceed 127 (everything is discarded).
+fn round_shift(v: u128, shift: u32, sticky: bool, neg: bool, rc: Rc) -> u128 {
+    let (keep, rest) = if shift == 0 {
+        (v, if sticky { Rest::Below } else { Rest::Zero })
+    } else if shift <= 128 {
+        let keep = if shift == 128 { 0 } else { v >> shift };
+        let low = if shift == 128 {
+            v
+        } else {
+            v & ((1u128 << shift) - 1)
+        };
+        let half = 1u128 << (shift - 1);
+        let rest = if low == 0 && !sticky {
+            Rest::Zero
+        } else if low < half {
+            Rest::Below
+        } else if low == half {
+            if sticky { Rest::Above } else { Rest::Half }
+        } else {
+            Rest::Above
+        };
+        (keep, rest)
+    } else {
+        (
+            0,
+            if v == 0 && !sticky {
+                Rest::Zero
+            } else {
+                Rest::Below
+            },
+        )
+    };
+    let up = match rc {
+        Rc::Nearest => rest == Rest::Above || (rest == Rest::Half && keep & 1 == 1),
+        Rc::Zero => false,
+        Rc::Up => rest != Rest::Zero && !neg,
+        Rc::Down => rest != Rest::Zero && neg,
+    };
+    keep + up as u128
+}
+
+/// Rounds `m * 2^(e - 127)` (top bit of `m` set, `sticky` for nonzero bits below `m`) to `p`
+/// significant bits and packs it.
+fn round_pack(neg: bool, e: i32, m: u128, sticky: bool, p: u32, rc: Rc) -> Ext80 {
+    debug_assert!(m >> 127 == 1);
+    let mut keep = round_shift(m, 128 - p, sticky, neg, rc);
+    let mut e = e;
+    if keep >> p != 0 {
+        keep >>= 1;
+        e += 1;
+    }
+    pack(neg, e, (keep << (64 - p)) as u64)
+}
+
+/// Normalizes a nonzero `m * 2^(e - 127)` so the top bit of `m` is set, then rounds and packs.
+fn normalize_round_pack(neg: bool, e: i32, m: u128, sticky: bool, p: u32, rc: Rc) -> Ext80 {
+    let lz = m.leading_zeros();
+    round_pack(neg, e - lz as i32, m << lz, sticky, p, rc)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Loads, stores and constants.
+// ---------------------------------------------------------------------------------------------
+
+/// `FLD qword`: exact (every binary64 is an extended value).
+pub(crate) fn ext_from_f64(x: f64) -> Ext80 {
+    let bits = x.to_bits();
+    let neg = bits >> 63 != 0;
+    let biased = ((bits >> 52) & 0x7ff) as i32;
+    let frac = bits & 0x000f_ffff_ffff_ffff;
+    if biased == 0x7ff {
+        if frac == 0 {
+            return inf(neg);
+        }
+        // A quiet NaN keeps its payload in the top of the significand.
+        return pack_raw(neg, 0x7fff, 0xC000_0000_0000_0000 | (frac << 11));
+    }
+    if biased == 0 {
+        if frac == 0 {
+            return zero(neg);
+        }
+        let lz = frac.leading_zeros() as i32; // >= 12
+        // value = frac * 2^-1074; leading bit at 63 - lz.
+        let exp = (63 - lz) - 1074;
+        return pack(neg, exp, frac << lz);
+    }
+    pack(neg, biased - 1023, (frac | (1u64 << 52)) << 11)
+}
+
+/// `FSTP qword`: the binary64 store, rounded under the control word's rounding field (the
+/// precision field does not apply to stores). Overflow and the subnormal range follow the
+/// masked-exception results.
+pub(crate) fn ext_to_f64(x: &Ext80, cw: u16) -> f64 {
+    let u = unpack(x);
+    let sign = if u.neg { 1u64 << 63 } else { 0 };
+    match u.class {
+        Class::Zero => return f64::from_bits(sign),
+        Class::Inf => return f64::from_bits(sign | 0x7ff0_0000_0000_0000),
+        Class::Nan => return f64::from_bits(sign | 0x7ff8_0000_0000_0000 | ((u.sig << 1) >> 12)),
+        Class::Finite => {}
+    }
+    let rc = rc_of(cw);
+    let overflow = || {
+        let to_inf = match rc {
+            Rc::Nearest => true,
+            Rc::Zero => false,
+            Rc::Up => !u.neg,
+            Rc::Down => u.neg,
+        };
+        if to_inf {
+            f64::from_bits(sign | 0x7ff0_0000_0000_0000)
+        } else {
+            f64::from_bits(sign | 0x7fef_ffff_ffff_ffff)
+        }
+    };
+    if u.exp > 1023 {
+        return overflow();
+    }
+    if u.exp >= -1022 {
+        let mut keep = round_shift(u.sig as u128, 11, false, u.neg, rc) as u64;
+        let mut e = u.exp;
+        if keep >> 53 != 0 {
+            keep >>= 1;
+            e += 1;
+        }
+        if e > 1023 {
+            return overflow();
+        }
+        return f64::from_bits(sign | (((e + 1023) as u64) << 52) | (keep & 0x000f_ffff_ffff_ffff));
+    }
+    // Subnormal range: units of 2^-1074. value / 2^-1074 = sig * 2^(exp + 1011).
+    let shift = (-(u.exp + 1011)) as u32; // >= 12
+    let keep = round_shift(u.sig as u128, shift, false, u.neg, rc) as u64;
+    f64::from_bits(sign | keep)
+}
+
+/// `FLDPI`: pi rounded to the 64-bit significand.
+pub(crate) fn ext_pi() -> Ext80 {
+    pack(false, 1, 0xC90F_DAA2_2168_C235)
+}
+
+/// `FLDL2E`: log2(e).
+pub(crate) fn ext_l2e() -> Ext80 {
+    pack(false, 0, 0xB8AA_3B29_5C17_F0BC)
+}
+
+/// `FLDL2T`: log2(10).
+pub(crate) fn ext_l2t() -> Ext80 {
+    pack(false, 1, 0xD49A_784B_CD1B_8AFE)
+}
+
+/// `FLDLN2`: ln 2.
+pub(crate) fn ext_ln2() -> Ext80 {
+    pack(false, -1, 0xB172_17F7_D1CF_79AC)
+}
+
+/// `FLDLG2`: log10(2).
+pub(crate) fn ext_lg2() -> Ext80 {
+    pack(false, -2, 0x9A20_9A84_FBCF_F799)
+}
+
+/// `FLD1`.
+pub(crate) fn ext_one() -> Ext80 {
+    pack(false, 0, 0x8000_0000_0000_0000)
+}
+
+// ---------------------------------------------------------------------------------------------
+// The exact operations.
+// ---------------------------------------------------------------------------------------------
+
+/// `FABS`.
+pub(crate) fn ext_abs(x: &Ext80, _cw: u16) -> Ext80 {
+    let mut out = *x;
+    out.0[9] &= 0x7f;
+    out
+}
+
+/// `FCHS`.
+pub(crate) fn ext_chs(x: &Ext80, _cw: u16) -> Ext80 {
+    let mut out = *x;
+    out.0[9] ^= 0x80;
+    out
+}
+
+/// Rounds a finite extended value to the precision field (what an operation with an exact
+/// result still does under PC=53 or PC=24).
+fn round_finite(u: &Unpacked, cw: u16) -> Ext80 {
+    round_pack(
+        u.neg,
+        u.exp,
+        (u.sig as u128) << 64,
+        false,
+        precision_of(cw),
+        rc_of(cw),
+    )
+}
+
+/// `FADD`: `a + b`, rounded once.
+pub(crate) fn ext_add(a: &Ext80, b: &Ext80, cw: u16) -> Ext80 {
+    add_unpacked(unpack(a), unpack(b), cw)
+}
+
+/// `FSUB`: `a - b`, rounded once.
+pub(crate) fn ext_sub(a: &Ext80, b: &Ext80, cw: u16) -> Ext80 {
+    let mut b = unpack(b);
+    b.neg = !b.neg;
+    add_unpacked(unpack(a), b, cw)
+}
+
+fn add_unpacked(a: Unpacked, b: Unpacked, cw: u16) -> Ext80 {
+    let rc = rc_of(cw);
+    match (a.class, b.class) {
+        (Class::Nan, _) | (_, Class::Nan) => return indefinite(),
+        (Class::Inf, Class::Inf) => {
+            return if a.neg == b.neg {
+                inf(a.neg)
+            } else {
+                indefinite()
+            };
+        }
+        (Class::Inf, _) => return inf(a.neg),
+        (_, Class::Inf) => return inf(b.neg),
+        (Class::Zero, Class::Zero) => {
+            let neg = if a.neg == b.neg {
+                a.neg
+            } else {
+                rc == Rc::Down
+            };
+            return zero(neg);
+        }
+        (Class::Zero, _) => return round_finite(&b, cw),
+        (_, Class::Zero) => return round_finite(&a, cw),
+        _ => {}
+    }
+    // |big| >= |small|.
+    let (big, small) = if (a.exp, a.sig) >= (b.exp, b.sig) {
+        (a, b)
+    } else {
+        (b, a)
+    };
+    let d = (big.exp - small.exp) as u32;
+    let mb = (big.sig as u128) << 62;
+    let ms0 = (small.sig as u128) << 62;
+    let ms = if d == 0 {
+        ms0
+    } else if d >= 126 {
+        1 // every bit is below the kept range: jam
+    } else {
+        let lost = ms0 & ((1u128 << d) - 1) != 0;
+        (ms0 >> d) | lost as u128
+    };
+    let s = if big.neg == small.neg {
+        mb + ms
+    } else {
+        mb - ms
+    };
+    if s == 0 {
+        return zero(rc == Rc::Down);
+    }
+    // value = s * 2^(big.exp - 125)
+    normalize_round_pack(big.neg, big.exp + 2, s, false, precision_of(cw), rc)
+}
+
+/// `FMUL`: `a * b`, rounded once.
+pub(crate) fn ext_mul(a: &Ext80, b: &Ext80, cw: u16) -> Ext80 {
+    let (a, b) = (unpack(a), unpack(b));
+    let neg = a.neg != b.neg;
+    match (a.class, b.class) {
+        (Class::Nan, _) | (_, Class::Nan) => return indefinite(),
+        (Class::Inf, Class::Zero) | (Class::Zero, Class::Inf) => return indefinite(),
+        (Class::Inf, _) | (_, Class::Inf) => return inf(neg),
+        (Class::Zero, _) | (_, Class::Zero) => return zero(neg),
+        _ => {}
+    }
+    let p = (a.sig as u128) * (b.sig as u128); // in [2^126, 2^128)
+    // value = p * 2^(a.exp + b.exp - 126)
+    normalize_round_pack(
+        neg,
+        a.exp + b.exp + 1,
+        p,
+        false,
+        precision_of(cw),
+        rc_of(cw),
+    )
+}
+
+/// `FDIV`: `a / b`, rounded once.
+pub(crate) fn ext_div(a: &Ext80, b: &Ext80, cw: u16) -> Ext80 {
+    let (a, b) = (unpack(a), unpack(b));
+    let neg = a.neg != b.neg;
+    match (a.class, b.class) {
+        (Class::Nan, _) | (_, Class::Nan) => return indefinite(),
+        (Class::Inf, Class::Inf) | (Class::Zero, Class::Zero) => return indefinite(),
+        (Class::Inf, _) | (_, Class::Zero) => return inf(neg),
+        (Class::Zero, _) | (_, Class::Inf) => return zero(neg),
+        _ => {}
+    }
+    let num = (a.sig as u128) << 64;
+    let den = b.sig as u128;
+    let mut q = num / den;
+    let mut r = num % den;
+    let mut e = a.exp - b.exp; // leading-bit exponent when q has 65 bits
+    if q >> 64 == 0 {
+        // q has 64 bits: take one more quotient bit so a guard bit exists.
+        r <<= 1;
+        q <<= 1;
+        if r >= den {
+            r -= den;
+            q |= 1;
+        }
+        e -= 1;
+    }
+    // q has 65 bits (top bit 64); place it at bit 127.
+    round_pack(neg, e, q << 63, r != 0, precision_of(cw), rc_of(cw))
+}
+
+/// `floor(sqrt(n))` for a 128-bit `n`.
+fn isqrt(n: u128) -> u128 {
+    if n == 0 {
+        return 0;
+    }
+    let mut x = (n as f64).sqrt() as u128;
+    // Two Newton steps from a 50-bit estimate, then settle exactly.
+    for _ in 0..2 {
+        if x == 0 {
+            x = 1;
+        }
+        x = (x + n / x) / 2;
+    }
+    while x.checked_mul(x).is_none_or(|sq| sq > n) {
+        x -= 1;
+    }
+    while (x + 1).checked_mul(x + 1).is_some_and(|sq| sq <= n) {
+        x += 1;
+    }
+    x
+}
+
+/// `FSQRT`: correctly rounded square root.
+pub(crate) fn ext_sqrt(x: &Ext80, cw: u16) -> Ext80 {
+    let u = unpack(x);
+    match u.class {
+        Class::Nan => return indefinite(),
+        Class::Zero => return *x,
+        Class::Inf => return if u.neg { indefinite() } else { *x },
+        Class::Finite => {}
+    }
+    if u.neg {
+        return indefinite();
+    }
+    // value = sig * 2^(exp - 63); scale so the exponent left over is even.
+    let s = if u.exp.rem_euclid(2) == 0 { 63 } else { 64 };
+    let n = (u.sig as u128) << s;
+    let root = isqrt(n); // 64 bits
+    let rem = n - root * root;
+    // sqrt = (root + delta) * 2^((exp - 63 - s) / 2), delta in [0, 1); delta >= 1/2 iff rem > root.
+    let guard: u128 = if rem == 0 {
+        0
+    } else if rem > root {
+        3 << 62
+    } else {
+        1 << 62
+    };
+    let m = (root << 64) | guard;
+    let e = (u.exp - 63 - s as i32) / 2 + 63;
+    round_pack(false, e, m, false, precision_of(cw), rc_of(cw))
+}
+
+/// `FRNDINT`: round to an integer under the rounding field.
+pub(crate) fn ext_rndint(x: &Ext80, cw: u16) -> Ext80 {
+    let u = unpack(x);
+    if u.class != Class::Finite || u.exp >= 63 {
+        return *x;
+    }
+    let shift = (63 - u.exp) as u32;
+    let k = round_shift(u.sig as u128, shift, false, u.neg, rc_of(cw));
+    if k == 0 {
+        return zero(u.neg);
+    }
+    let lz = k.leading_zeros() as i32; // k <= 2^63
+    pack(u.neg, 127 - lz, (k << (lz - 64)) as u64)
+}
+
+/// `FSCALE`: `x * 2^trunc(k)`.
+pub(crate) fn ext_scale(x: &Ext80, k: &Ext80, cw: u16) -> Ext80 {
+    let (u, ku) = (unpack(x), unpack(k));
+    if u.class != Class::Finite {
+        return *x;
+    }
+    match ku.class {
+        Class::Nan => return indefinite(),
+        Class::Inf => return if ku.neg { zero(u.neg) } else { inf(u.neg) },
+        Class::Zero => return *x,
+        Class::Finite => {}
+    }
+    let n: i64 = if ku.exp < 0 {
+        0
+    } else if ku.exp >= 31 {
+        if ku.neg { -(1 << 31) } else { 1 << 31 }
+    } else {
+        let mag = (ku.sig >> (63 - ku.exp)) as i64;
+        if ku.neg { -mag } else { mag }
+    };
+    let e = u.exp as i64 + n;
+    if e > i32::MAX as i64 / 2 {
+        return inf(u.neg);
+    }
+    if e < i32::MIN as i64 / 2 {
+        return zero(u.neg);
+    }
+    let _ = cw;
+    pack(u.neg, e as i32, u.sig)
+}
+
+/// `FPREM1`, run to completion: the IEEE remainder `x - Q*m` (`Q` the integer nearest `x/m`,
+/// ties to even), exact, with the low three bits of `|Q|`
+/// (bit 0 = Q0, bit 1 = Q1, bit 2 = Q2).
+pub(crate) fn ext_prem1_quo(x: &Ext80, modulus: &Ext80, _cw: u16) -> (Ext80, u8) {
+    let (a, m) = (unpack(x), unpack(modulus));
+    match (a.class, m.class) {
+        (Class::Finite, Class::Finite) => {}
+        (Class::Zero, Class::Finite) | (Class::Zero, Class::Inf) => return (*x, 0),
+        (Class::Finite, Class::Inf) => return (*x, 0),
+        _ => return (indefinite(), 0),
+    }
+    let (am, mm) = (a.sig as u128, m.sig as u128);
+    let d = a.exp - m.exp;
+    // |x| = Q*|m| + rem, with rem in units of 2^(m.exp - 63) as a signed 129-bit amount.
+    let (q, rem_mag, rem_neg) = if d < -1 {
+        (0u128, None, false)
+    } else if d == -1 {
+        // |x|/|m| in [1/4, 1): Q = 1 iff |x| > |m|/2, i.e. a.sig > m.sig (equality is a tie to 0).
+        if am > mm {
+            // |x| - |m| = (a.sig - 2 m.sig) * 2^(a.exp - 63): negative.
+            (1, Some(((2 * mm - am), a.exp)), true)
+        } else {
+            (0, None, false)
+        }
+    } else {
+        // |x| = am * 2^(m.exp - 63 + d); reduce am * 2^d modulo mm exactly.
+        let d = d as u32;
+        let (mut q, mut r) = if d <= 63 {
+            let n = am << d;
+            (n / mm, n % mm)
+        } else {
+            // Long reduction: the quotient's low bits are those of the whole quotient.
+            let mut r = am % mm;
+            let mut q_low: u128 = am / mm;
+            for _ in 0..d {
+                q_low = (q_low << 1) & 0xff;
+                r <<= 1;
+                if r >= mm {
+                    r -= mm;
+                    q_low |= 1;
+                }
+            }
+            (q_low, r)
+        };
+        let twice = 2 * r;
+        let up = twice > mm || (twice == mm && q & 1 == 1);
+        if up {
+            q += 1;
+            r = mm - r;
+            (q, Some((r, m.exp)), true)
+        } else {
+            (q, Some((r, m.exp)), false)
+        }
+    };
+    let quo = (q & 7) as u8;
+    let rem = match rem_mag {
+        None => *x,
+        Some((0, _)) => zero(a.neg),
+        Some((mag, exp)) => {
+            let neg = a.neg != rem_neg;
+            // value = mag * 2^(exp - 63)
+            normalize_round_pack(neg, exp + 64, mag, false, 64, Rc::Nearest)
+        }
+    };
+    (rem, quo)
+}
+
+// ---------------------------------------------------------------------------------------------
+// The 128-bit software float the transcendental instructions are formed in.
+// ---------------------------------------------------------------------------------------------
+
+/// `m * 2^(e - 127)`, `m`'s top bit set (or `m == 0` for zero). Operations truncate; each keeps
+/// about 126 correct bits.
+#[derive(Clone, Copy, Debug)]
+struct Big {
+    neg: bool,
+    e: i32,
+    m: u128,
+}
+
+const BIG_ZERO: Big = Big {
+    neg: false,
+    e: 0,
+    m: 0,
+};
+/// ln 2 to 128 bits.
+const LN2_M: u128 = 0xB172_17F7_D1CF_79AB_C9E3_B398_03F2_F6AF;
+/// pi to 128 bits.
+const PI_M: u128 = 0xC90F_DAA2_2168_C234_C4C6_628B_80DC_1CD1;
+/// sqrt(2) to 128 bits.
+const SQRT2_M: u128 = 0xB504_F333_F9DE_6484_597D_89B3_754A_BE9F;
+
+impl Big {
+    fn norm(neg: bool, e: i32, m: u128) -> Big {
+        if m == 0 {
+            return BIG_ZERO;
+        }
+        let lz = m.leading_zeros();
+        Big {
+            neg,
+            e: e - lz as i32,
+            m: m << lz,
+        }
+    }
+
+    fn from_unpacked(u: &Unpacked) -> Big {
+        if u.class == Class::Zero {
+            return BIG_ZERO;
+        }
+        Big {
+            neg: u.neg,
+            e: u.exp,
+            m: (u.sig as u128) << 64,
+        }
+    }
+
+    fn from_u64(n: u64) -> Big {
+        Big::norm(false, 127, n as u128)
+    }
+
+    fn ln2() -> Big {
+        Big {
+            neg: false,
+            e: -1,
+            m: LN2_M,
+        }
+    }
+
+    fn pi() -> Big {
+        Big {
+            neg: false,
+            e: 1,
+            m: PI_M,
+        }
+    }
+
+    fn is_zero(&self) -> bool {
+        self.m == 0
+    }
+
+    fn neg(self) -> Big {
+        Big {
+            neg: !self.neg,
+            ..self
+        }
+    }
+
+    fn scale2(self, k: i32) -> Big {
+        if self.is_zero() {
+            self
+        } else {
+            Big {
+                e: self.e + k,
+                ..self
+            }
+        }
+    }
+
+    fn add(self, b: Big) -> Big {
+        if self.is_zero() {
+            return b;
+        }
+        if b.is_zero() {
+            return self;
+        }
+        let (big, small) = if (self.e, self.m) >= (b.e, b.m) {
+            (self, b)
+        } else {
+            (b, self)
+        };
+        let d = (big.e - small.e) as u32;
+        let sm = if d >= 128 { 0 } else { small.m >> d };
+        if big.neg == small.neg {
+            let (s, carry) = big.m.overflowing_add(sm);
+            if carry {
+                Big {
+                    neg: big.neg,
+                    e: big.e + 1,
+                    m: (s >> 1) | (1u128 << 127),
+                }
+            } else {
+                Big {
+                    neg: big.neg,
+                    e: big.e,
+                    m: s,
+                }
+            }
+        } else {
+            Big::norm(big.neg, big.e, big.m - sm)
+        }
+    }
+
+    fn sub(self, b: Big) -> Big {
+        self.add(b.neg())
+    }
+
+    fn mul(self, b: Big) -> Big {
+        if self.is_zero() || b.is_zero() {
+            return BIG_ZERO;
+        }
+        let (a1, a0) = (self.m >> 64, self.m & 0xffff_ffff_ffff_ffff);
+        let (b1, b0) = (b.m >> 64, b.m & 0xffff_ffff_ffff_ffff);
+        let ll = a0 * b0;
+        let lh = a0 * b1;
+        let hl = a1 * b0;
+        let hh = a1 * b1;
+        let mid = (ll >> 64) + (lh & 0xffff_ffff_ffff_ffff) + (hl & 0xffff_ffff_ffff_ffff);
+        let hi = hh + (lh >> 64) + (hl >> 64) + (mid >> 64);
+        let lo_top = (mid & 0xffff_ffff_ffff_ffff) >> 63; // next bit below hi
+        let neg = self.neg != b.neg;
+        // product = hi * 2^128 + ..., value = product * 2^(ea + eb - 254)
+        if hi >> 127 == 1 {
+            Big {
+                neg,
+                e: self.e + b.e + 1,
+                m: hi,
+            }
+        } else {
+            Big {
+                neg,
+                e: self.e + b.e,
+                m: (hi << 1) | lo_top,
+            }
+        }
+    }
+
+    fn div(self, b: Big) -> Big {
+        debug_assert!(!b.is_zero());
+        if self.is_zero() {
+            return BIG_ZERO;
+        }
+        let neg = self.neg != b.neg;
+        let (mut r, mut carry, e) = if self.m >= b.m {
+            (self.m, false, self.e - b.e)
+        } else {
+            (self.m << 1, self.m >> 127 == 1, self.e - b.e - 1)
+        };
+        let mut q: u128 = 0;
+        for _ in 0..128 {
+            q <<= 1;
+            if carry || r >= b.m {
+                r = r.wrapping_sub(b.m);
+                q |= 1;
+            }
+            carry = r >> 127 == 1;
+            r <<= 1;
+        }
+        Big { neg, e, m: q }
+    }
+
+    fn div_small(self, n: u64) -> Big {
+        let n = n as u128;
+        let q = self.m / n;
+        let r = self.m % n;
+        let lz = q.leading_zeros();
+        Big {
+            neg: self.neg,
+            e: self.e - lz as i32,
+            m: (q << lz) | ((r << lz) / n),
+        }
+    }
+
+    /// An `f64` near the value (for seeds).
+    fn approx(&self) -> f64 {
+        if self.is_zero() {
+            return 0.0;
+        }
+        let top = (self.m >> 64) as u64 as f64; // in [2^63, 2^64)
+        let v = top * 2f64.powi(self.e - 63);
+        if self.neg { -v } else { v }
+    }
+
+    fn from_f64(x: f64) -> Big {
+        let u = unpack(&ext_from_f64(x));
+        Big::from_unpacked(&u)
+    }
+
+    /// `sqrt` of a positive value: Newton on `1/sqrt`, then one multiply.
+    fn sqrt(self) -> Big {
+        if self.is_zero() {
+            return BIG_ZERO;
+        }
+        // Keep the exponent even so the seed and the iterations stay near 1.
+        let half = self.e.div_euclid(2);
+        let x = Big {
+            e: self.e - 2 * half,
+            ..self
+        }; // in [1, 4)
+        let mut y = Big::from_f64(1.0 / x.approx().sqrt());
+        let three = Big::from_u64(3);
+        for _ in 0..3 {
+            y = y.mul(three.sub(x.mul(y).mul(y))).scale2(-1);
+        }
+        x.mul(y).scale2(half)
+    }
+
+    /// Exponent of the leading bit (`value` is in `[2^lead, 2^(lead+1))`).
+    fn lead(&self) -> i32 {
+        self.e
+    }
+
+    /// Rounds to an extended value under `cw` (the result is inexact).
+    fn to_ext(self, cw: u16) -> Ext80 {
+        if self.is_zero() {
+            return zero(self.neg);
+        }
+        round_pack(self.neg, self.e, self.m, true, precision_of(cw), rc_of(cw))
+    }
+}
+
+/// Sums a series until the next term falls 140 bits below the running sum.
+fn negligible(term: &Big, sum: &Big) -> bool {
+    term.is_zero() || term.lead() < sum.lead() - 140
+}
+
+/// `e^z - 1` for `|z| < 1`.
+fn big_expm1(z: Big) -> Big {
+    if z.is_zero() {
+        return z;
+    }
+    let mut term = z;
+    let mut sum = z;
+    let mut n = 2u64;
+    loop {
+        term = term.mul(z).div_small(n);
+        if negligible(&term, &sum) {
+            return sum;
+        }
+        sum = sum.add(term);
+        n += 1;
+    }
+}
+
+/// `ln v` for a positive `v`.
+fn big_ln(v: Big) -> Big {
+    // v = f * 2^k with f in [1/sqrt2, sqrt2).
+    let mut k = v.e;
+    let mut f = Big {
+        neg: false,
+        e: 0,
+        m: v.m,
+    };
+    if f.m > SQRT2_M {
+        f = f.scale2(-1);
+        k += 1;
+    }
+    let one = Big::from_u64(1);
+    let s = f.sub(one).div(f.add(one));
+    let mut sum = s;
+    if !s.is_zero() {
+        let s2 = s.mul(s);
+        let mut power = s;
+        let mut j = 3u64;
+        loop {
+            power = power.mul(s2);
+            let term = power.div_small(j);
+            if negligible(&term, &sum) {
+                break;
+            }
+            sum = sum.add(term);
+            j += 2;
+        }
+    }
+    let atanh2 = sum.scale2(1);
+    if k == 0 {
+        return atanh2;
+    }
+    let kb = Big::from_u64(k.unsigned_abs() as u64);
+    let kb = if k < 0 { kb.neg() } else { kb };
+    kb.mul(Big::ln2()).add(atanh2)
+}
+
+/// `atan t` for `0 <= t <= 1`.
+fn big_atan_unit(t: Big) -> Big {
+    if t.is_zero() {
+        return t;
+    }
+    let one = Big::from_u64(1);
+    // Three halvings of the angle: t <- t / (1 + sqrt(1 + t^2)).
+    let mut t = t;
+    for _ in 0..3 {
+        t = t.div(one.add(one.add(t.mul(t)).sqrt()));
+    }
+    let t2 = t.mul(t);
+    let mut sum = t;
+    let mut power = t;
+    let mut j = 3u64;
+    let mut negative = true;
+    loop {
+        power = power.mul(t2);
+        let term = power.div_small(j);
+        if negligible(&term, &sum) {
+            break;
+        }
+        sum = if negative {
+            sum.sub(term)
+        } else {
+            sum.add(term)
+        };
+        negative = !negative;
+        j += 2;
+    }
+    sum.scale2(3)
+}
+
+/// `sin r` and `cos r` by their Taylor series.
+fn big_sin(r: Big) -> Big {
+    if r.is_zero() {
+        return r;
+    }
+    let r2 = r.mul(r).neg();
+    let mut term = r;
+    let mut sum = r;
+    let mut n = 2u64;
+    loop {
+        term = term.mul(r2).div_small(n * (n + 1));
+        if negligible(&term, &sum) {
+            return sum;
+        }
+        sum = sum.add(term);
+        n += 2;
+    }
+}
+
+fn big_cos(r: Big) -> Big {
+    let one = Big::from_u64(1);
+    if r.is_zero() {
+        return one;
+    }
+    let r2 = r.mul(r).neg();
+    let mut term = one;
+    let mut sum = one;
+    let mut n = 1u64;
+    loop {
+        term = term.mul(r2).div_small(n * (n + 1));
+        if negligible(&term, &sum) {
+            return sum;
+        }
+        sum = sum.add(term);
+        n += 2;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The transcendental instructions.
+// ---------------------------------------------------------------------------------------------
+
+/// `F2XM1`: `2^x - 1`, defined for `|x| <= 1`.
+pub(crate) fn ext_f2xm1(x: &Ext80, cw: u16) -> Ext80 {
+    let u = unpack(x);
+    match u.class {
+        Class::Zero => return *x,
+        Class::Nan => return indefinite(),
+        Class::Inf => return if u.neg { ext_chs(&ext_one(), cw) } else { *x },
+        Class::Finite => {}
+    }
+    f2xm1_big(&u).to_ext(cw)
+}
+
+/// `2^x - 1` of a finite nonzero operand in 128 bits.
+fn f2xm1_big(u: &Unpacked) -> Big {
+    big_expm1(Big::from_unpacked(u).mul(Big::ln2()))
+}
+
+/// `log2 x` of a finite positive operand in 128 bits.
+fn log2_big(xu: &Unpacked) -> Big {
+    big_ln(Big::from_unpacked(xu)).div(Big::ln2())
+}
+
+/// `FYL2X`: `y * log2(x)`, `x > 0`.
+pub(crate) fn ext_fyl2x(y: &Ext80, x: &Ext80, cw: u16) -> Ext80 {
+    let (yu, xu) = (unpack(y), unpack(x));
+    if yu.class == Class::Nan || xu.class == Class::Nan || xu.neg && xu.class != Class::Zero {
+        return indefinite();
+    }
+    match (xu.class, yu.class) {
+        (Class::Zero, Class::Zero) => return indefinite(),
+        (Class::Zero, _) => return inf(!yu.neg),
+        (Class::Inf, Class::Zero) => return indefinite(),
+        (Class::Inf, _) => return inf(yu.neg),
+        (_, Class::Inf) => {
+            // log2(x) sign decides; x == 1 gives an invalid 0 * inf.
+            let one = xu.exp == 0 && xu.sig == 1 << 63;
+            if one {
+                return indefinite();
+            }
+            return inf(yu.neg != (xu.exp < 0));
+        }
+        _ => {}
+    }
+    // An exact power of two has an integer logarithm: the product then rounds once, exactly.
+    if xu.sig == 1 << 63 {
+        if xu.exp == 0 {
+            return zero(yu.neg);
+        }
+        if yu.class == Class::Zero {
+            return zero(yu.neg != (xu.exp < 0));
+        }
+        let k = ext_from_f64(xu.exp as f64);
+        return ext_mul(y, &k, cw);
+    }
+    if yu.class == Class::Zero {
+        return zero(yu.neg != (xu.exp < 0));
+    }
+    Big::from_unpacked(&yu).mul(log2_big(&xu)).to_ext(cw)
+}
+
+/// `FYL2XP1`: `y * log2(1 + x)`, defined for `|x| < 1 - sqrt(2)/2`.
+pub(crate) fn ext_fyl2xp1(y: &Ext80, x: &Ext80, cw: u16) -> Ext80 {
+    let (yu, xu) = (unpack(y), unpack(x));
+    if yu.class != Class::Finite && yu.class != Class::Zero
+        || xu.class != Class::Finite && xu.class != Class::Zero
+    {
+        return indefinite();
+    }
+    if xu.class == Class::Zero || yu.class == Class::Zero {
+        return zero(yu.neg != xu.neg);
+    }
+    fyl2xp1_big(&yu, &xu).to_ext(cw)
+}
+
+/// `y * log2(1 + x)` of finite nonzero operands in 128 bits.
+fn fyl2xp1_big(yu: &Unpacked, xu: &Unpacked) -> Big {
+    let one = Big::from_u64(1);
+    let xb = Big::from_unpacked(xu);
+    // ln(1+x) = 2 atanh(x / (2 + x)), without forming 1 + x.
+    let s = xb.div(one.scale2(1).add(xb));
+    let s2 = s.mul(s);
+    let mut sum = s;
+    let mut power = s;
+    let mut j = 3u64;
+    loop {
+        power = power.mul(s2);
+        let term = power.div_small(j);
+        if negligible(&term, &sum) {
+            break;
+        }
+        sum = sum.add(term);
+        j += 2;
+    }
+    let log2 = sum.scale2(1).div(Big::ln2());
+    Big::from_unpacked(yu).mul(log2)
+}
+
+/// `FPATAN`: the angle of the point `(x, y)`, i.e. `atan(y / x)` placed in the quadrant of the
+/// operands' signs (`y` is `ST(1)`, `x` is `ST(0)`).
+pub(crate) fn ext_fpatan(y: &Ext80, x: &Ext80, cw: u16) -> Ext80 {
+    let (yu, xu) = (unpack(y), unpack(x));
+    if yu.class == Class::Nan || xu.class == Class::Nan {
+        return indefinite();
+    }
+    let pi = Big::pi();
+    let angle = match (yu.class, xu.class) {
+        (Class::Zero, _) => {
+            if !xu.neg {
+                return zero(yu.neg);
+            }
+            pi
+        }
+        (_, Class::Zero) => pi.scale2(-1),
+        (Class::Inf, Class::Inf) => {
+            if xu.neg {
+                pi.mul(Big::from_u64(3)).scale2(-2)
+            } else {
+                pi.scale2(-2)
+            }
+        }
+        (Class::Inf, _) => pi.scale2(-1),
+        (_, Class::Inf) => {
+            if !xu.neg {
+                return zero(yu.neg);
+            }
+            pi
+        }
+        _ => fpatan_magnitude(&yu, &xu),
+    };
+    let angle = if yu.neg { angle.neg() } else { angle };
+    angle.to_ext(cw)
+}
+
+/// The magnitude of `FPATAN`'s angle for finite nonzero operands, in 128 bits.
+fn fpatan_magnitude(yu: &Unpacked, xu: &Unpacked) -> Big {
+    let pi = Big::pi();
+    let (a, b) = (Big::from_unpacked(yu), Big::from_unpacked(xu));
+    let (a, b) = (Big { neg: false, ..a }, Big { neg: false, ..b });
+    let first = if (yu.exp, yu.sig) <= (xu.exp, xu.sig) {
+        big_atan_unit(a.div(b))
+    } else {
+        pi.scale2(-1).sub(big_atan_unit(b.div(a)))
+    };
+    if xu.neg { pi.sub(first) } else { first }
+}
+
+/// The operand of `FSIN`/`FCOS`/`FPTAN` as a [`Big`], or the special result.
+fn trig_operand(x: &Ext80) -> Result<Big, Ext80> {
+    let u = unpack(x);
+    match u.class {
+        Class::Zero => Err(*x),
+        Class::Nan | Class::Inf => Err(indefinite()),
+        Class::Finite => Ok(Big::from_unpacked(&u)),
+    }
+}
+
+/// `FSIN`.
+#[cfg(test)]
+pub(crate) fn ext_sin(x: &Ext80, cw: u16) -> Ext80 {
+    match trig_operand(x) {
+        Err(special) => special,
+        Ok(r) => big_sin(r).to_ext(cw),
+    }
+}
+
+/// `FCOS`.
+#[cfg(test)]
+pub(crate) fn ext_cos(x: &Ext80, cw: u16) -> Ext80 {
+    if unpack(x).class == Class::Zero {
+        return ext_one();
+    }
+    match trig_operand(x) {
+        Err(special) => special,
+        Ok(r) => big_cos(r).to_ext(cw),
+    }
+}
+
+/// `FPTAN` (the tangent; the instruction's pushed `1.0` is not returned).
+pub(crate) fn ext_tan(x: &Ext80, cw: u16) -> Ext80 {
+    match trig_operand(x) {
+        Err(special) => special,
+        Ok(r) => big_sin(r).div(big_cos(r)).to_ext(cw),
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The exact values with tail bits: the x87 atlas's reference.
+// ---------------------------------------------------------------------------------------------
+
+/// The value a transcendental instruction approximates, to 128 bits: the reference of the x87
+/// atlas's interval probe (docs/x87-atlas/HARNESS.md, section 5). The magnitude is
+/// `(floor + tail / 2^64) * 2^(exp - 63)`: `floor` is the magnitude cut to 64 significant bits
+/// (top bit set), `tail` the next 64 bits, so one unit of `tail` is 2^-64 of the unit in the last
+/// place of a 64-bit result.
+///
+/// `exact` is set where the value is known exactly (an integer logarithm times `y`). Otherwise it
+/// comes from the 128-bit software float the rounded instructions above use, and carries that
+/// arithmetic's error: below [`EXACT128_TAIL_ERROR`] units of `tail`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Exact128 {
+    pub neg: bool,
+    pub exp: i32,
+    pub floor: u64,
+    pub tail: u64,
+    pub exact: bool,
+}
+
+/// The bound on the error of an [`Exact128`] that is not `exact`, in units of its `tail`
+/// (2^-64 of a 64-bit unit in the last place, so 64 units are 2^-58 of that unit). Measured
+/// against an independent evaluation at 90 decimal digits (Python `decimal`: its `ln` and `exp`,
+/// and plain series for atan, sin and cos) on 59,914 operands over each instruction's range
+/// (docs/x87-atlas/HARNESS.md, section 5): the largest errors were 21 units (FYL2X), 19
+/// (F2XM1), 18 (FYL2XP1), 7 (FPTAN), 5 (FPATAN), 4 (FSIN, FCOS). The bound is three times the
+/// largest.
+#[allow(dead_code)] // read by tools/x87-atlas
+pub const EXACT128_TAIL_ERROR: u64 = 64;
+
+#[allow(dead_code)] // read by tools/x87-atlas
+impl Exact128 {
+    fn from_big(b: Big, exact: bool) -> Exact128 {
+        Exact128 {
+            neg: b.neg,
+            exp: b.e,
+            floor: (b.m >> 64) as u64,
+            tail: b.m as u64,
+            exact,
+        }
+    }
+
+    /// The value rounded once under `cw`: what the software x87 answers.
+    pub fn round(&self, cw: u16) -> Ext80 {
+        let m = (self.floor as u128) << 64 | self.tail as u128;
+        round_pack(
+            self.neg,
+            self.exp,
+            m,
+            !self.exact,
+            precision_of(cw),
+            rc_of(cw),
+        )
+    }
+}
+
+/// The finite nonzero operand of a one-operand transcendental, or `None`.
+fn finite_operand(x: &Ext80) -> Option<Unpacked> {
+    let u = unpack(x);
+    (u.class == Class::Finite).then_some(u)
+}
+
+/// `F2XM1`'s exact value for a finite nonzero operand.
+#[allow(dead_code)] // read by tools/x87-atlas
+pub fn exact_f2xm1(x: &Ext80) -> Option<Exact128> {
+    finite_operand(x).map(|u| Exact128::from_big(f2xm1_big(&u), false))
+}
+
+/// `FYL2X`'s exact value for finite nonzero `y` and a finite positive `x` other than 1.
+#[allow(dead_code)] // read by tools/x87-atlas
+pub fn exact_fyl2x(y: &Ext80, x: &Ext80) -> Option<Exact128> {
+    let (yu, xu) = (finite_operand(y)?, finite_operand(x)?);
+    if xu.neg || xu.sig == 1 << 63 && xu.exp == 0 {
+        return None;
+    }
+    let yb = Big::from_unpacked(&yu);
+    if xu.sig == 1 << 63 {
+        // An integer logarithm: the product has at most 80 bits.
+        let k = Big::from_u64(xu.exp.unsigned_abs() as u64);
+        let k = if xu.exp < 0 { k.neg() } else { k };
+        return Some(Exact128::from_big(yb.mul(k), true));
+    }
+    Some(Exact128::from_big(yb.mul(log2_big(&xu)), false))
+}
+
+/// `FYL2XP1`'s exact value for finite nonzero operands.
+#[allow(dead_code)] // read by tools/x87-atlas
+pub fn exact_fyl2xp1(y: &Ext80, x: &Ext80) -> Option<Exact128> {
+    let (yu, xu) = (finite_operand(y)?, finite_operand(x)?);
+    Some(Exact128::from_big(fyl2xp1_big(&yu, &xu), false))
+}
+
+/// `FPATAN`'s exact value for finite nonzero operands (`y` is `ST(1)`, `x` is `ST(0)`).
+#[allow(dead_code)] // read by tools/x87-atlas
+pub fn exact_fpatan(y: &Ext80, x: &Ext80) -> Option<Exact128> {
+    let (yu, xu) = (finite_operand(y)?, finite_operand(x)?);
+    let angle = fpatan_magnitude(&yu, &xu);
+    Some(Exact128::from_big(
+        if yu.neg { angle.neg() } else { angle },
+        false,
+    ))
+}
+
+/// `FPTAN`'s exact value (the tangent) for a finite nonzero operand: from 1 in magnitude the
+/// operand is reduced by pi/2 (`reduce_half_pi`), and the tangent of the remainder, or minus
+/// its cotangent for an odd multiple, is taken.
+#[allow(dead_code)] // read by tools/x87-atlas
+pub fn exact_tan(x: &Ext80) -> Option<Exact128> {
+    let u = finite_operand(x)?;
+    if u.exp < 0 {
+        let r = Big::from_unpacked(&u);
+        return Some(Exact128::from_big(big_sin(r).div(big_cos(r)), false));
+    }
+    let (r, odd) = reduce_half_pi(&u);
+    let (s, c) = (big_sin(r), big_cos(r));
+    let t = if odd { c.div(s).neg() } else { s.div(c) };
+    Some(Exact128::from_big(if u.neg { t.neg() } else { t }, false))
+}
+
+/// pi/2 times 2^320, rounded down, as six 64-bit words (least significant first); pi from
+/// Machin's formula at 460 bits (its top 128 bits are `PI_M`).
+const HALF_PI_320: [u64; 6] = [
+    0xa294_10f3_1c68_09bb,
+    0x0417_7d4c_7627_3644,
+    0x5204_9c11_14cf_98e8,
+    0x898c_c517_01b8_39a2,
+    0x921f_b544_42d1_8469,
+    0x1,
+];
+
+/// `|x|` (exponent 0 to 62) reduced by pi/2 in 384-bit integer arithmetic at scale 2^-320: the
+/// remainder `r = |x| - k pi/2` with `|r| <= pi/4` (to about 126 bits, absolute error below
+/// 2^-250) and whether `k` is odd.
+fn reduce_half_pi(u: &Unpacked) -> (Big, bool) {
+    type W = [u64; 6];
+    let shl = |v: u64, sh: u32| -> W {
+        let mut w = [0u64; 6];
+        let (i, b) = ((sh / 64) as usize, sh % 64);
+        w[i] |= v << b;
+        if b > 0 && i + 1 < 6 {
+            w[i + 1] |= v >> (64 - b);
+        }
+        w
+    };
+    let mul = |a: &W, k: u64| -> W {
+        let mut w = [0u64; 6];
+        let mut carry = 0u128;
+        for i in 0..6 {
+            let p = a[i] as u128 * k as u128 + carry;
+            w[i] = p as u64;
+            carry = p >> 64;
+        }
+        debug_assert!(carry == 0);
+        w
+    };
+    let less = |a: &W, b: &W| -> bool {
+        for i in (0..6).rev() {
+            if a[i] != b[i] {
+                return a[i] < b[i];
+            }
+        }
+        false
+    };
+    let sub = |a: &W, b: &W| -> W {
+        let mut w = [0u64; 6];
+        let mut borrow = 0u64;
+        for i in 0..6 {
+            let (d1, b1) = a[i].overflowing_sub(b[i]);
+            let (d2, b2) = d1.overflowing_sub(borrow);
+            w[i] = d2;
+            borrow = (b1 || b2) as u64;
+        }
+        w
+    };
+    let x = shl(u.sig, (u.exp + 257) as u32);
+    let mut half = [0u64; 6];
+    for i in 0..6 {
+        half[i] = (HALF_PI_320[i] >> 1) | if i + 1 < 6 { HALF_PI_320[i + 1] << 63 } else { 0 };
+    }
+    // k from the 128-bit quotient |x| / (pi/2), then corrected to the nearest multiple.
+    let q = Big::from_unpacked(&Unpacked { neg: false, ..*u }).div(Big::pi().scale2(-1));
+    let mut k: u64 = if q.e < 0 {
+        0
+    } else {
+        let int = q.m >> (127 - q.e);
+        let frac_half = (q.m >> (126 - q.e)) & 1;
+        (int + frac_half) as u64
+    };
+    let (neg, r) = loop {
+        let kp = mul(&HALF_PI_320, k);
+        let (neg, r) = if less(&x, &kp) { (true, sub(&kp, &x)) } else { (false, sub(&x, &kp)) };
+        if !less(&half, &r) {
+            break (neg, r);
+        }
+        if neg { k -= 1 } else { k += 1 }
+    };
+    // The remainder's top 128 bits as a Big: value r * 2^-320.
+    let top = (0..6).rev().find(|&i| r[i] != 0);
+    let Some(top) = top else {
+        return (BIG_ZERO, k & 1 == 1);
+    };
+    let lz = r[top].leading_zeros();
+    let p = top as i32 * 64 + 63 - lz as i32; // bit index of the leading one
+    let mut m: u128 = 0;
+    for i in (0..6).rev() {
+        let bit_lo = i as i32 * 64;
+        let sh = 127 - (p - bit_lo); // where limb i's bit 0 lands in m
+        if sh >= 128 || sh <= -64 {
+            continue;
+        }
+        m |= if sh >= 0 { (r[i] as u128) << sh } else { (r[i] as u128) >> -sh };
+    }
+    (Big { neg, e: p - 320, m }, k & 1 == 1)
+}
+
+/// `FSIN`'s exact value for a finite nonzero operand.
+#[allow(dead_code)] // read by tools/x87-atlas
+pub fn exact_sin(x: &Ext80) -> Option<Exact128> {
+    let r = Big::from_unpacked(&finite_operand(x)?);
+    Some(Exact128::from_big(big_sin(r), false))
+}
+
+/// `FCOS`'s exact value for a finite nonzero operand.
+#[allow(dead_code)] // read by tools/x87-atlas
+pub fn exact_cos(x: &Ext80) -> Option<Exact128> {
+    let r = Big::from_unpacked(&finite_operand(x)?);
+    Some(Exact128::from_big(big_cos(r), false))
+}
+
+// ---------------------------------------------------------------------------------------------
+// The vendor models of the four microcoded instructions (docs/x87-atlas).
+// ---------------------------------------------------------------------------------------------
+//
+// `F2XM1`, `FYL2X`, `FPATAN` and `FPTAN` are the instructions Excel's chains reach whose last
+// bit the manuals do not fix and on which Intel and AMD differ. Each vendor module answers them
+// as that vendor's processors do, as far as the x87 atlas has measured; everything not yet
+// measured is the exact value rounded once, the first guess. Each function's comment gives its
+// measured state as rows equal of rows run per host class. None is exact yet.
+
+/// The control word a vendor model rounds a transcendental result under. The hardware ignores
+/// the precision-control field for these instructions and rounds to 64 bits: measured on
+/// INTEL-6-60 (0 of 20,000 random operands differ between PC 64, 53 and 24, for each of the four;
+/// docs/x87-atlas/CLAIMS.md) and documented by both vendors (SDM vol. 1 8.1.5.2, APM vol. 1
+/// 6.2.3.2). Rounding control is honoured (measured on INTEL-6-60).
+fn transcendental_cw(cw: u16) -> u16 {
+    cw | 0x0300
+}
+
+/// `FYL2X` as `log2(x)` cut toward zero to its `bits` leading bits, multiplied by `y` exactly,
+/// the product rounded once under `cw`. `bits` is between 65 and 96.
+fn fyl2x_log2_chopped(y: &Ext80, x: &Ext80, cw: u16, bits: u32) -> Ext80 {
+    let (yu, xu) = (unpack(y), unpack(x));
+    // Special operands, a zero, and an exact power of two (an integer logarithm) have no cut.
+    if yu.class != Class::Finite || xu.class != Class::Finite || xu.neg || xu.sig == 1 << 63 {
+        return ext_fyl2x(y, x, cw);
+    }
+    fyl2x_times_cut(&yu, log2_big(&xu), cw, bits)
+}
+
+/// log2(e) cut toward zero to 67 bits, as the Intel FYL2X near-1 path multiplies by it from
+/// |x - 1| = 2^-32 up.
+const LOG2E_CUT67: u128 = 0xB8AA_3B29_5C17_F0BB_A000_0000_0000_0000;
+/// log2(e) rounded to nearest at 66 to 70 bits (the same value), as the Intel FYL2X near-1 path
+/// multiplies `x - 1` by it below 2^-32.
+const LOG2E_NEAR68: u128 = 0xB8AA_3B29_5C17_F0BB_C000_0000_0000_0000;
+
+/// The Intel FYL2X: `log2(x)` cut toward zero to 67 bits, times `y` exactly, rounded once; from
+/// 7/8 to 9/8 (the near-1 path) the logarithm is `ln x` times log2(e) cut to 67 bits, then cut
+/// to 67 bits. Measured on INTEL-6-60 (docs/x87-atlas/CLAIMS.md): in the band,
+/// 345,236 of 400,000 random operands with y = 1 under RN, RD and RU together (log2 x cut to 67
+/// bits: 262,470); the band's own shape is still open.
+fn fyl2x_intel(y: &Ext80, x: &Ext80, cw: u16) -> Ext80 {
+    let (yu, xu) = (unpack(y), unpack(x));
+    let near_one = (xu.exp == -1 && xu.sig >= 0xE000_0000_0000_0000)
+        || (xu.exp == 0 && xu.sig < 0x9000_0000_0000_0000);
+    // x = 1 (an exact logarithm), special operands and everything outside the band: the cut.
+    if !near_one
+        || yu.class != Class::Finite
+        || xu.class != Class::Finite
+        || xu.neg
+        || xu.sig == 1 << 63
+    {
+        return fyl2x_log2_chopped(y, x, cw, 67);
+    }
+    let f = Big::from_unpacked(&xu).sub(Big::from_u64(1)); // x - 1, exact
+    let log2 = if f.e < -32 {
+        // Below 2^-32: f times log2(e) rounded to 68 bits, cut to 67 bits, plus the exact
+        // higher-order part log2(x) - f log2(e).
+        let lead = f.mul(Big {
+            neg: false,
+            e: 0,
+            m: LOG2E_NEAR68,
+        });
+        let lead = Big {
+            m: lead.m & !((1u128 << 61) - 1),
+            ..lead
+        };
+        lead.add(log2_big(&xu).sub(f.mul(Big::from_u64(1).div(Big::ln2()))))
+    } else {
+        let l2e = Big {
+            neg: false,
+            e: 0,
+            m: LOG2E_CUT67,
+        };
+        big_ln(Big::from_unpacked(&xu)).mul(l2e)
+    };
+    fyl2x_times_cut(&yu, log2, cw, 67)
+}
+
+/// `log2` cut toward zero to its `bits` leading bits, times `y` exactly, rounded once.
+fn fyl2x_times_cut(yu: &Unpacked, log2: Big, cw: u16, bits: u32) -> Ext80 {
+    // The cut logarithm is `l * 2^(log2.e + 1 - bits)`, `l` an integer of `bits` bits.
+    let l = log2.m >> (128 - bits);
+    // The exact product `yu.sig * l`, up to `64 + bits` bits, as two 128-bit halves.
+    let (l1, l0) = (l >> 32, l & 0xffff_ffff);
+    let (a, b) = (yu.sig as u128 * l1, yu.sig as u128 * l0);
+    let (low, carry) = (a << 32).overflowing_add(b);
+    let high = (a >> 96) + carry as u128;
+    let (m, sticky, top) = if high == 0 {
+        let lz = low.leading_zeros();
+        (low << lz, false, 127 - lz as i32)
+    } else {
+        let lz = high.leading_zeros();
+        (
+            (high << lz) | (low >> (128 - lz)),
+            low << lz != 0,
+            255 - lz as i32,
+        )
+    };
+    // value = product * 2^(yu.exp - 63 + log2.e + 1 - bits), leading bit at `top`.
+    let e = top + yu.exp + log2.e - 62 - bits as i32;
+    round_pack(
+        yu.neg != log2.neg,
+        e,
+        m,
+        sticky,
+        precision_of(cw),
+        rc_of(cw),
+    )
+}
+
+/// Round a Big intermediate to 68 significant bits, nearest-even.
+fn round_big68(value: Big) -> Big {
+    let sig = round_shift(value.m, 60, false, value.neg, Rc::Nearest);
+    if sig >> 68 == 0 {
+        Big { m: sig << 60, ..value }
+    } else {
+        Big {
+            m: sig << 59,
+            e: value.e + 1,
+            ..value
+        }
+    }
+}
+
+/// The AMD logarithm correction uses atanh(z) / z ≈ 1 + w P(w) / Q(w),
+/// w = z². Coefficients are (sign, exponent, 68-bit significand), constant
+/// first. Q is monic. See docs/x87-atlas/CLAIMS.md.
+const FYL2X_AMD_P: [(bool, i32, u128); 4] = [
+    (false, 3, 0xc_26e8_16f1_ba91_69fc),
+    (true, 4, 0x9_54e2_07fd_49a5_0ec0),
+    (false, 3, 0x8_01d4_f197_e473_78a3),
+    (true, -1, 0xd_515d_5cad_d2be_6851),
+];
+const FYL2X_AMD_Q: [(bool, i32, u128); 5] = [
+    (false, 5, 0x9_1d2e_1135_4bed_126e),
+    (true, 6, 0x9_bb9d_be5a_c139_0104),
+    (false, 5, 0xd_c761_0746_2b92_f7d5),
+    (true, 3, 0xe_5930_2478_22cd_feb4),
+    (false, 0, 0x8_0000_0000_0000_0000),
+];
+
+/// AMD-23-1 FYL2X. Reduce x to f × 2^k with f near 1. The correction
+/// reuses the rounded linear term before the addition of k. All steps
+/// through the completed logarithm round to nearest at 68 bits.
+fn fyl2x_amd(y: &Ext80, x: &Ext80, cw: u16) -> Ext80 {
+    let (yu, xu) = (unpack(y), unpack(x));
+    if yu.class != Class::Finite || xu.class != Class::Finite || xu.neg || xu.sig == 1 << 63 {
+        return ext_fyl2x(y, x, cw);
+    }
+    let half = i32::from((xu.sig as u128) << 64 > SQRT2_M);
+    let k = xu.exp + half;
+    let f = Fp68 {
+        e: -half,
+        ..Fp68::from_unpacked(&xu)
+    };
+    let one = Fp68 {
+        neg: false,
+        e: 0,
+        m: 1 << 67,
+    };
+    let z = f.sub_rn(one).div_rn(f.add_rn(one));
+    let w = z.mul_rn(z);
+    let linear = z.mul_rn(Fp68 {
+        neg: false,
+        e: 1,
+        m: LOG2E_NEAR68 >> 60,
+    });
+    let numerator = linear.mul_rn(w).mul_rn(amd_poly(w, &FYL2X_AMD_P));
+    let correction = numerator.div_rn(amd_poly(w, &FYL2X_AMD_Q));
+
+    let integer = Big::from_u64(k.unsigned_abs() as u64);
+    let lead = Fp68 {
+        neg: k < 0,
+        e: integer.e,
+        m: integer.m >> 60,
+    }
+    .add_rn(linear);
+    let log = lead.add_rn(correction);
+    // Multiply by y exactly before applying the instruction's rounding control.
+    let log2 = Big {
+        neg: log.neg,
+        e: log.e,
+        m: log.m << 60,
+    };
+    fyl2x_times_cut(&yu, log2, cw, 68)
+}
+
+/// ln 2 as the Intel F2XM1 shape multiplies by it: `0xB17217F7D1CF79ABC * 2^-68`.
+const LN2_F2XM1_INTEL: u128 = 0xB172_17F7_D1CF_79AB_C000_0000_0000_0000;
+
+/// `F2XM1` as `x * ln 2` cut toward zero to 67 bits, then `t + Q` with Q formed in 64 bits,
+/// rounded once; below 2^-68 in magnitude, `x * ln 2` rounded once; from 1/4 to 1/2 the 1/64
+/// table and from 1/2 to 1 the 1/32 table ([`f2xm1_table64`]); from 1 up, the exact value
+/// rounded once.
+fn f2xm1_cut67(x: &Ext80, cw: u16) -> Ext80 {
+    let u = unpack(x);
+    if u.class == Class::Finite && (u.exp == -2 || u.exp == -1) {
+        return f2xm1_table64(&u, cw);
+    }
+    if u.class != Class::Finite || u.exp >= -2 {
+        return ext_f2xm1(x, cw);
+    }
+    let ln2 = Big {
+        neg: false,
+        e: -1,
+        m: LN2_F2XM1_INTEL,
+    };
+    // The 128-bit product is the exact one cut toward zero, so cutting it again to 67 bits is
+    // the exact product cut to 67 bits.
+    let t = Big::from_unpacked(&u).mul(ln2);
+    if u.exp < -68 {
+        // Below 2^-68 the result is the product itself, rounded once (it has 130 significant
+        // bits, so the cut 128 never sits on a tie).
+        return t.to_ext(cw);
+    }
+    let t = Big {
+        m: t.m & !((1u128 << 61) - 1),
+        ..t
+    };
+    // e^t - 1 = t + Q: Q is formed as t64 * R, t64 the cut t rounded to 64 bits with ties away
+    // from zero, R = (e^t - 1 - t) / t cut to 68 bits; the product cut to 68 bits, then rounded
+    // to nearest at 64 bits and added to t exactly, then the sum rounded once
+    // (`X87.F2XM1.INTEL-6-60.VALUE-q64-68`).
+    let cut68 = |b: Big| Big {
+        m: b.m & !((1u128 << 60) - 1),
+        ..b
+    };
+    let r = cut68(big_expm1(t).sub(t).div(t));
+    let t64 = {
+        let keep = t.m >> 64;
+        let up = (t.m as u64) >> 63 == 1;
+        match keep + up as u128 {
+            k if k >> 64 == 1 => Big {
+                m: 1 << 127,
+                e: t.e + 1,
+                ..t
+            },
+            k => Big { m: k << 64, ..t },
+        }
+    };
+    let p = cut68(t64.mul(r));
+    let q64 = {
+        let keep = p.m >> 64;
+        let low = p.m as u64;
+        let up = low > 1 << 63 || (low == 1 << 63 && keep & 1 == 1);
+        match keep + up as u128 {
+            k if k >> 64 == 1 => Big {
+                m: 1 << 127,
+                e: p.e + 1,
+                ..p
+            },
+            k => Big { m: k << 64, ..p },
+        }
+    };
+    let v = t.add(q64);
+    // The sum is exact when q64's last bit lies inside v's 128 bits.
+    let exact = q64.e - 63 >= v.e - 127;
+    round_pack(v.neg, v.e, v.m, !exact, precision_of(cw), rc_of(cw))
+}
+
+/// A 68-bit floating-point value `(-1)^neg * m * 2^(e - 67)` (`m` in `[2^67, 2^68)` when nonzero),
+/// with round-to-nearest-even arithmetic, as used in the AMD family 23 transcendental models.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Fp68 {
+    neg: bool,
+    e: i32,
+    m: u128,
+}
+
+impl Fp68 {
+    const ZERO: Self = Self {
+        neg: false,
+        e: 0,
+        m: 0,
+    };
+
+    fn from_unpacked(u: &Unpacked) -> Self {
+        Self {
+            neg: u.neg,
+            e: u.exp,
+            m: (u.sig as u128) << 4,
+        }
+    }
+
+    fn mul_rn(self, rhs: Self) -> Self {
+        if self.m == 0 || rhs.m == 0 {
+            return Self::ZERO;
+        }
+        let (a1, a0) = (self.m >> 34, self.m & ((1 << 34) - 1));
+        let (b1, b0) = (rhs.m >> 34, rhs.m & ((1 << 34) - 1));
+        let p0 = a0 * b0;
+        let p1 = a0 * b1 + a1 * b0 + (p0 >> 34);
+        let p2 = a1 * b1 + (p1 >> 34);
+        let lo68 = ((p1 & ((1 << 34) - 1)) << 34) | (p0 & ((1 << 34) - 1));
+        let (mut m, guard, sticky, mut e) = if p2 >= (1u128 << 67) {
+            (
+                p2,
+                (lo68 >> 67) & 1 != 0,
+                (lo68 & ((1u128 << 67) - 1)) != 0,
+                self.e + rhs.e + 1,
+            )
+        } else {
+            (
+                (p2 << 1) | (lo68 >> 67),
+                (lo68 >> 66) & 1 != 0,
+                (lo68 & ((1u128 << 66) - 1)) != 0,
+                self.e + rhs.e,
+            )
+        };
+        if guard && (sticky || (m & 1 != 0)) {
+            m += 1;
+            if m == (1u128 << 68) {
+                m >>= 1;
+                e += 1;
+            }
+        }
+        Self {
+            neg: self.neg ^ rhs.neg,
+            e,
+            m,
+        }
+    }
+
+    /// Sign, exponent and normalized sum with three extra bits. The low bit
+    /// includes anything shifted out, so the caller can round once at 68
+    /// bits or directly to the precision of the instruction result.
+    fn add_guarded(self, rhs: Self) -> (bool, i32, u128) {
+        if self.m == 0 {
+            return (rhs.neg, rhs.e, rhs.m << 3);
+        }
+        if rhs.m == 0 {
+            return (self.neg, self.e, self.m << 3);
+        }
+        if self.e == rhs.e && self.m == rhs.m && self.neg != rhs.neg {
+            return (false, 0, 0);
+        }
+        let (a, b) = if (self.e, self.m) >= (rhs.e, rhs.m) {
+            (self, rhs)
+        } else {
+            (rhs, self)
+        };
+        let de = (a.e - b.e) as u32;
+        let a_ext = a.m << 3;
+        let b_ext = if de >= 71 {
+            1u128
+        } else if de <= 3 {
+            b.m << (3 - de)
+        } else {
+            (b.m >> (de - 3)) | (((b.m & ((1u128 << (de - 3)) - 1)) != 0) as u128)
+        };
+        let mut e = a.e;
+        let raw_sum = if a.neg == b.neg {
+            a_ext + b_ext
+        } else {
+            a_ext - b_ext
+        };
+        let lz = raw_sum.leading_zeros();
+        let norm = if lz < 57 {
+            let sh = 57 - lz;
+            e += sh as i32;
+            (raw_sum >> sh) | (((raw_sum & ((1u128 << sh) - 1)) != 0) as u128)
+        } else if lz > 57 {
+            let sh = lz - 57;
+            e -= sh as i32;
+            raw_sum << sh
+        } else {
+            raw_sum
+        };
+        (a.neg, e, norm)
+    }
+
+    fn add_rn(self, rhs: Self) -> Self {
+        let (neg, e, norm) = self.add_guarded(rhs);
+        Self::from_rounded(neg, e, round_shift(norm, 3, false, neg, Rc::Nearest))
+    }
+
+    // Renormalize the carry from rounding a 68-bit significand.
+    fn from_rounded(neg: bool, e: i32, m: u128) -> Self {
+        let carry = (m >> 68) as i32;
+        Self {
+            neg,
+            e: e + carry,
+            m: m >> carry,
+        }
+    }
+
+    fn sub_rn(self, rhs: Self) -> Self {
+        self.add_rn(Self {
+            neg: !rhs.neg,
+            ..rhs
+        })
+    }
+
+    /// Leading bits of the magnitude of a nonzero quotient, with a sticky
+    /// bit for the remainder. Both callers need one extra bit for rounding.
+    fn div_guarded(self, den: Self, bits: u32) -> (i32, u128, bool) {
+        let (sh, e) = if self.m >= den.m {
+            (bits - 1, self.e - den.e)
+        } else {
+            (bits, self.e - den.e - 1)
+        };
+        let num_hi = self.m >> (128 - sh);
+        let num_lo = self.m << sh;
+        let top = (num_hi << 64) | (num_lo >> 64);
+        let q_top = top / den.m;
+        let r_top = top % den.m;
+        let r1 = (r_top << 32) | ((num_lo >> 32) & 0xffff_ffff);
+        let q_mid = r1 / den.m;
+        let r2 = ((r1 % den.m) << 32) | (num_lo & 0xffff_ffff);
+        let q_bot = r2 / den.m;
+        let rem = r2 % den.m;
+        let q = (q_top << 64) | (q_mid << 32) | q_bot;
+        (e, q, rem != 0)
+    }
+
+    fn div_rn(self, den: Self) -> Self {
+        let (e, q, sticky) = self.div_guarded(den, 69);
+        let neg = self.neg ^ den.neg;
+        Self::from_rounded(neg, e, round_shift(q, 1, sticky, neg, Rc::Nearest))
+    }
+
+    fn div_to_ext(self, den: Self, cw: u16) -> Ext80 {
+        let (e, q, sticky) = self.div_guarded(den, 65);
+        let neg = self.neg ^ den.neg;
+        round_pack(neg, e, q << 63, sticky, precision_of(cw), rc_of(cw))
+    }
+}
+
+/// Evaluate a signed polynomial from its constant-first coefficients,
+/// rounding each Horner product and sum separately.
+fn amd_poly(z: Fp68, coefficients: &[(bool, i32, u128)]) -> Fp68 {
+    coefficients
+        .iter()
+        .rev()
+        .fold(Fp68::ZERO, |v, &(neg, e, m)| {
+            v.mul_rn(z).add_rn(Fp68 { neg, e, m })
+        })
+}
+
+/// AMD `F2XM1` rational `[7/6]` approximation of `tanh(x ln 2 / 2) = x P(x^2) / Q(x^2)` in 68-bit
+/// round-to-nearest arithmetic, reconstructed by one division `(2 u) / (Q(x^2) - u)` rounded once
+/// under `cw`.
+const F2XM1_AMD_P: [Fp68; 4] = [
+    Fp68 {
+        neg: false,
+        e: 19,
+        m: 0xebed907fcbb85b9d8,
+    },
+    Fp68 {
+        neg: false,
+        e: 13,
+        m: 0xe87d6bda437afe244,
+    },
+    Fp68 {
+        neg: false,
+        e: 5,
+        m: 0x9be60d47a553a74bd,
+    },
+    Fp68 {
+        neg: false,
+        e: -7,
+        m: 0xca971a0ec1c941429,
+    },
+];
+
+const F2XM1_AMD_Q: [Fp68; 4] = [
+    Fp68 {
+        neg: false,
+        e: 21,
+        m: 0xaa2fa223ad82d2d2d,
+    },
+    Fp68 {
+        neg: false,
+        e: 17,
+        m: 0x96f2c97dddf7901af,
+    },
+    Fp68 {
+        neg: false,
+        e: 9,
+        m: 0xea5c0005e3c9b59aa,
+    },
+    Fp68 {
+        neg: false,
+        e: 0,
+        m: 0x80000000000000000,
+    },
+];
+
+fn f2xm1_amd_rat68(x: &Ext80, cw: u16) -> Ext80 {
+    let u = unpack(x);
+    if u.class != Class::Finite || u.exp > 0 || (u.exp == 0 && u.sig > 1 << 63) {
+        return ext_f2xm1(x, cw);
+    }
+    // At x = -1 the hardware returns exact -0.5 under RN, RD and RU alike (whereas at x = +1 it
+    // returns 1 - 2^-64 under RD, matching the rational quotient below).
+    if u.neg && u.exp == 0 && u.sig == 1 << 63 {
+        return pack(true, -1, 1 << 63);
+    }
+    let xf = Fp68::from_unpacked(&u);
+    let w = xf.mul_rn(xf);
+    let pw = F2XM1_AMD_P[3]
+        .mul_rn(w)
+        .add_rn(F2XM1_AMD_P[2])
+        .mul_rn(w)
+        .add_rn(F2XM1_AMD_P[1])
+        .mul_rn(w)
+        .add_rn(F2XM1_AMD_P[0]);
+    let num = xf.mul_rn(pw);
+    let qw = F2XM1_AMD_Q[3]
+        .mul_rn(w)
+        .add_rn(F2XM1_AMD_Q[2])
+        .mul_rn(w)
+        .add_rn(F2XM1_AMD_Q[1])
+        .mul_rn(w)
+        .add_rn(F2XM1_AMD_Q[0]);
+    let den = qw.sub_rn(num);
+    Fp68 { e: num.e + 1, ..num }.div_to_ext(den, cw)
+}
+
+/// `b` rounded to nearest (ties to even) at `bits` significant bits, `bits` below 128.
+fn big_round_nearest(b: Big, bits: u32) -> Big {
+    if b.is_zero() {
+        return b;
+    }
+    let sh = 128 - bits;
+    let keep = b.m >> sh;
+    let rem = b.m & ((1u128 << sh) - 1);
+    let half = 1u128 << (sh - 1);
+    let k = keep + (rem > half || (rem == half && keep & 1 == 1)) as u128;
+    if k >> bits == 1 {
+        Big {
+            m: 1 << 127,
+            e: b.e + 1,
+            ..b
+        }
+    } else {
+        Big { m: k << sh, ..b }
+    }
+}
+
+/// `F2XM1` from 1/4 to 1 in magnitude, the Intel table path: `x = s (c + r)` with
+/// `c = (2j + 1)/128`, `j = floor(64 |x|)` from 1/4 to 1/2 and `c = (2j + 1)/64`,
+/// `j = floor(32 |x|)` from 1/2 to 1, so `|r|` is at most half the spacing; `t = s r C` (C the
+/// 68-bit ln 2 of the small path); the result is `T + cut67(P * RN64(t64 + Q))` rounded once,
+/// with `T = 2^(s c) - 1` rounded to nearest at 67 bits, `P = 1 + T` rounded to nearest at 64
+/// bits, `t64 = t` rounded to 64 bits and `Q = e^t - 1 - t`. Measured on INTEL-6-60
+/// (docs/x87-atlas/CLAIMS.md): from 1/4 to 1/2 99,044 of 100,000 random operands
+/// under RN, RD and RU together (exact rounding 93,345); from 1/2 to 1 98,966 of 100,000
+/// (exact rounding 93,453; `X87.F2XM1.INTEL-6-60.VALUE-table-half`).
+fn f2xm1_table64(u: &Unpacked, cw: u16) -> Ext80 {
+    // |x| = sig * 2^(exp - 63) with exp -2 or -1: j = sig >> 59 is floor(64 |x|) or
+    // floor(32 |x|), in 16..=31, and c = (2j + 1) * 2^(exp - 5) = ((2j + 1) << 58) units.
+    let j = u.sig >> 59;
+    let c_units = (2 * j + 1) << 58;
+    let r = u.sig as i128 - c_units as i128; // |x| - c in units of 2^(exp - 63), |r| <= 2^57
+    let sr = if u.neg { -r } else { r };
+    // t = s r C exactly: |r| < 2^58 and C < 2^68, so the product fits in 126 bits.
+    let t = if sr == 0 {
+        BIG_ZERO
+    } else {
+        Big::norm(sr < 0, 127 + u.exp - 63 - 68, sr.unsigned_abs() * (LN2_F2XM1_INTEL >> 60))
+    };
+    let c = Big::from_u64(2 * j + 1).scale2(u.exp - 5);
+    let sc = if u.neg { c.neg() } else { c };
+    let tm1 = big_expm1(sc.mul(Big::ln2())); // 2^(s c) - 1
+    let table = big_round_nearest(tm1, 67);
+    // P is 1 + T (the 67-bit table value) rounded to nearest at 64 bits
+    // (`X87.F2XM1.INTEL-6-60.VALUE-table-p`).
+    let p = big_round_nearest(Big::from_u64(1).add(table), 64);
+    // The body t64 + Q is a multiplier operand, rounded to nearest at 64 bits; the product is
+    // cut toward zero to 67 bits and added to T exactly (`VALUE-table-operand`).
+    let body = if t.is_zero() {
+        BIG_ZERO
+    } else {
+        let q = big_expm1(t).sub(t);
+        big_round_nearest(big_round_nearest(t, 64).add(q), 64)
+    };
+    let product = p.mul(body);
+    let product = Big {
+        m: product.m & !((1u128 << 61) - 1),
+        ..product
+    };
+    let (v, exact) = big_add_exact(table, product);
+    round_pack(v.neg, v.e, v.m, !exact, precision_of(cw), rc_of(cw))
+}
+
+/// `G1 .. G4` of the polynomial `r + r^3 (G1 + G2 r^2 + G3 r^4 + G4 r^6)` the Intel FPATAN takes
+/// the arctangent of its table remainder with (`|r| < 1/64`). Fitted on INTEL-6-60 to 48,042
+/// interval constraints from 6.5 million probe rows (2026-12-06; the max-margin
+/// centre): known to about 60, 45, 32 and 21 bits; the error against atan r is up to about
+/// 2^-72 relative, oscillating with |r| (docs/x87-atlas/CLAIMS.md, `VALUE-table-polynomial`).
+const FPATAN_G: [Big; 4] = [
+    Big {
+        neg: true,
+        e: -2,
+        m: 0xaaaa_aaaa_aaaa_a6b4_47c1_210e_b516_3e77,
+    },
+    Big {
+        neg: false,
+        e: -3,
+        m: 0xcccc_cccc_c83a_09d0_7421_3a0c_6b48_4d77,
+    },
+    Big {
+        neg: true,
+        e: -3,
+        m: 0x9249_23c0_02ec_5db9_d0cc_cf32_5de3_c238,
+    },
+    Big {
+        neg: false,
+        e: -4,
+        m: 0xe370_7129_0aeb_bc93_f916_ef8f_3fbb_6064,
+    },
+];
+
+/// `(q - atan q)/q^3 = sum_k (-1)^k z^k / (2k + 3)` as a function of `z = q^2` (`0 <= z < 1/256`).
+fn big_atan_series(z: Big) -> Big {
+    let one = Big::from_u64(1);
+    let mut sum = BIG_ZERO;
+    let mut power = one;
+    let mut k = 0u64;
+    loop {
+        let term = power.div_small(2 * k + 3);
+        if k > 0 && negligible(&term, &sum) {
+            break;
+        }
+        sum = if k % 2 == 0 { sum.add(term) } else { sum.sub(term) };
+        power = power.mul(z);
+        k += 1;
+    }
+    sum
+}
+
+/// The Intel FPATAN's arctangent of its table remainder `r`: `r + r^3 G(r^2)` (`FPATAN_G`).
+fn fpatan_poly9(r: Big) -> Big {
+    if r.is_zero() {
+        return r;
+    }
+    let s = r.mul(r);
+    let mut acc = FPATAN_G[3];
+    for g in FPATAN_G[..3].iter().rev() {
+        acc = acc.mul(s).add(*g);
+    }
+    r.add(r.mul(s).mul(acc))
+}
+
+/// `a + b` and whether the sum is exact. When bits of the smaller operand fall below the 128-bit
+/// significand the sum returned lies strictly below the true one, so that a sticky bit rounds it
+/// the right way.
+fn big_add_exact(a: Big, b: Big) -> (Big, bool) {
+    if a.is_zero() || b.is_zero() {
+        return (a.add(b), true);
+    }
+    let (big, small) = if (a.e, a.m) >= (b.e, b.m) {
+        (a, b)
+    } else {
+        (b, a)
+    };
+    let d = (big.e - small.e) as u32;
+    let sum = a.add(b);
+    if d < 128 && small.m.trailing_zeros() >= d {
+        // No bit of the smaller operand is lost; a carry drops the sum's lowest bit.
+        let (s, carry) = big.m.overflowing_add(small.m >> d);
+        let exact = big.neg != small.neg || !carry || s & 1 == 0;
+        return (sum, exact);
+    }
+    if big.neg == small.neg {
+        (sum, false)
+    } else {
+        // The truncated subtrahend leaves the difference above the true value: one unit less.
+        (Big::norm(sum.neg, sum.e, sum.m - 1), false)
+    }
+}
+
+/// The angle of `num / den` (`0 < num <= den`, both positive) as the Intel FPATAN forms it, and
+/// whether it is exact: for a ratio from 3/64 up, `j` the nearest integer to `32 num / den` (2 to
+/// 32), `c = j/32`, the angle is `T + A` with `T = atan(c)` rounded to nearest at 67 bits, `r =
+/// (num - c den) / (den + c num)` with the denominator and the quotient each cut toward zero to
+/// 67 bits, and `A` the polynomial `fpatan_poly9(r)` cut toward zero to 67 bits; `T + A` is exact
+/// (the hardware returns it under RD and RU alike where it is a 64-bit value). Below 3/64 the
+/// arctangent of the quotient q cut toward zero to 67 bits, formed as `q - D` (`D` from `q^2`
+/// rounded to 64 bits and a 64-bit series, products cut to 67 bits; exact), and below 2^-40 that
+/// cut quotient itself (exact). Measured on INTEL-6-60 (docs/x87-atlas/CLAIMS.md).
+fn fpatan_angle_intel(nu: &Unpacked, du: &Unpacked) -> (Big, bool) {
+    let (a, b) = (
+        Big::from_unpacked(&Unpacked { neg: false, ..*nu }),
+        Big::from_unpacked(&Unpacked { neg: false, ..*du }),
+    );
+    // 64 num / den = (ns << (en - ed + 6)) / ds; below a shift of 1 the ratio is under 1/32.
+    let shift = nu.exp - du.exp + 6;
+    let j = if shift < 1 {
+        0
+    } else {
+        let num = (nu.sig as u128) << shift;
+        ((num + du.sig as u128) / (2 * du.sig as u128)) as u64
+    };
+    if j < 2 {
+        let q = a.div(b);
+        let q = Big {
+            m: q.m & !((1u128 << 61) - 1),
+            ..q
+        };
+        if q.e < -40 {
+            return (q, true);
+        }
+        // q - D, D = cut67(q * cut67(z * RN64(g(z)))), z = q^2 rounded to nearest at 64 bits,
+        // g = (q - atan q)/q^3 as a series in z; the difference exact.
+        let cut67 = |b: Big| Big {
+            m: b.m & !((1u128 << 61) - 1),
+            ..b
+        };
+        let z = big_round_nearest(q.mul(q), 64);
+        let g = big_round_nearest(big_atan_series(z), 64);
+        let d = cut67(q.mul(cut67(z.mul(g))));
+        return big_add_exact(q, d.neg());
+    }
+    let cut67 = |b: Big| Big {
+        m: b.m & !((1u128 << 61) - 1),
+        ..b
+    };
+    let c = Big::from_u64(j).scale2(-5);
+    let table = big_round_nearest(big_atan_unit(c), 67);
+    let r = cut67(a.sub(c.mul(b)).div(cut67(b.add(c.mul(a)))));
+    big_add_exact(table, cut67(fpatan_poly9(r)))
+}
+
+/// `FPATAN` of finite nonzero operands as the Intel hardware forms it: with `a` the angle of the
+/// smaller of `|y|` and `|x|` over the larger (`fpatan_angle_intel`), the result is `a` itself for
+/// `x > 0`, `|y| <= x`; and pi/2 less `a`, pi less `a`, or pi/2 plus `a` (a cut toward zero to 67
+/// bits, pi and pi/2 rounded to nearest at 67 bits) for `|y| > x > 0`, `x < 0` with
+/// `|y| <= |x|`, and `x < 0` with `|y| > |x|`. The sign is y's; the result is rounded once.
+/// Zeros, infinities and NaNs return `None` (the exact rounding's handling).
+fn fpatan_table32(yu: &Unpacked, xu: &Unpacked, cw: u16) -> Option<Ext80> {
+    if yu.class != Class::Finite || xu.class != Class::Finite {
+        return None;
+    }
+    let cut67 = |b: Big| Big {
+        m: b.m & !((1u128 << 61) - 1),
+        ..b
+    };
+    // pi or pi/2 rounded to nearest at 67 bits (66 and 68 bits give the same values).
+    let pi67 = |k: i32| big_round_nearest(Big::pi().scale2(k), 67);
+    // `inexact`: an angle carries a transcendental part unless it is the cut quotient itself;
+    // pi or pi/2 plus or less a 67-bit angle is exact.
+    let below = (yu.exp, yu.sig) <= (xu.exp, xu.sig);
+    let (v, inexact) = match (xu.neg, below) {
+        (false, true) => {
+            let (angle, exact) = fpatan_angle_intel(yu, xu);
+            (angle, !exact)
+        }
+        (false, false) => (pi67(-1).sub(cut67(fpatan_angle_intel(xu, yu).0)), false),
+        (true, true) => (pi67(0).sub(cut67(fpatan_angle_intel(yu, xu).0)), false),
+        (true, false) => (pi67(-1).add(cut67(fpatan_angle_intel(xu, yu).0)), false),
+    };
+    Some(round_pack(
+        yu.neg,
+        v.e,
+        v.m,
+        inexact,
+        precision_of(cw),
+        rc_of(cw),
+    ))
+}
+
+/// The Intel FPATAN: the table path where it is measured, else the exact rounding.
+fn fpatan_intel(y: &Ext80, x: &Ext80, cw: u16) -> Ext80 {
+    fpatan_table32(&unpack(y), &unpack(x), cw).unwrap_or_else(|| ext_fpatan(y, x, cw))
+}
+
+/// AMD-23-1 FPATAN uses q - q³ P(q²) / Q(q²) on the smaller-to-larger
+/// ratio q. The positive coefficients are (exponent, 68-bit significand),
+/// constant first. Q is monic. See docs/x87-atlas/CLAIMS.md.
+const FPATAN_AMD_P: [(i32, u128); 8] = [
+    (8, 0xf_b869_24c0_75d9_1ff3),
+    (10, 0xb_64fb_eb43_caec_8d47),
+    (10, 0xc_99c3_7596_f7bf_0482),
+    (9, 0xd_4b6a_e36d_5b8e_3600),
+    (7, 0xd_a6e5_6e03_810d_b7bc),
+    (4, 0xc_4d3a_f2f7_fa83_cdcf),
+    (-1, 0xe_0afb_de8c_5ae3_f30d),
+    (-11, 0xa_2c53_dd69_db54_520a),
+];
+const FPATAN_AMD_Q: [(i32, u128); 8] = [
+    (10, 0xb_ca4e_db90_5862_d89d),
+    (12, 0xa_507b_f7c8_7f0c_f2c9),
+    (12, 0xe_6039_18fe_a128_e022),
+    (12, 0xa_2c4e_11df_337a_7260),
+    (10, 0xf_6d6f_58f5_d554_d666),
+    (8, 0xc_1ee8_31d4_e1ef_4356),
+    (5, 0x8_ad3b_33eb_2b2e_3522),
+    (0, 0x8_0000_0000_0000_0000),
+];
+
+fn fpatan_amd_poly(z: Fp68, coefficients: &[(i32, u128); 8]) -> Fp68 {
+    coefficients.iter().rev().fold(Fp68::ZERO, |v, &(e, m)| {
+        v.mul_rn(z).add_rn(Fp68 { neg: false, e, m })
+    })
+}
+
+fn fpatan_amd(y: &Ext80, x: &Ext80, cw: u16) -> Ext80 {
+    let (yu, xu) = (unpack(y), unpack(x));
+    if yu.class != Class::Finite || xu.class != Class::Finite {
+        return ext_fpatan(y, x, cw);
+    }
+    let ay = Fp68::from_unpacked(&Unpacked { neg: false, ..yu });
+    let ax = Fp68::from_unpacked(&Unpacked { neg: false, ..xu });
+    let direct = (yu.exp, yu.sig) <= (xu.exp, xu.sig);
+    let q = if direct { ay.div_rn(ax) } else { ax.div_rn(ay) };
+    let z = q.mul_rn(q);
+    let cube = q.mul_rn(z);
+    let numerator = cube.mul_rn(fpatan_amd_poly(z, &FPATAN_AMD_P));
+    let residual = numerator.div_rn(fpatan_amd_poly(z, &FPATAN_AMD_Q));
+
+    // Only a quadrant adjustment rounds the core angle to 68 bits. In the
+    // direct case q - residual is the final operation, including exact ties.
+    let (base, term) = if !xu.neg && direct {
+        let term = Fp68 {
+            neg: true,
+            ..residual
+        };
+        (q, term)
+    } else {
+        let angle = q.sub_rn(residual);
+        let pi = round_big68(Big::pi());
+        let base = Fp68 {
+            neg: false,
+            e: pi.e - i32::from(!direct),
+            m: pi.m >> 60,
+        };
+        // pi - angle for negative x in the direct case, otherwise pi/2
+        // plus the angle for negative x or minus it for positive x.
+        let term = Fp68 {
+            neg: direct || !xu.neg,
+            ..angle
+        };
+        (base, term)
+    };
+    let (_, e, m) = base.add_guarded(term);
+    round_pack(yu.neg, e, m << 57, false, precision_of(cw), rc_of(cw))
+}
+
+/// pi rounded to nearest at 66 bits, as an integer times 2^-64: the pi FPTAN reduces by (SDM
+/// vol. 1 8.3.8; `X87.FPTAN.INTEL-6-60.VALUE-reduction`).
+const PI66: u128 = 0x3_243F_6A88_85A3_08D3;
+
+/// Reduce a finite magnitude below 2^63 by the nearest multiple of pi66/2.
+fn reduce_half_pi_66(u: &Unpacked) -> (Big, bool) {
+    if u.exp < -1 {
+        return (Big::from_unpacked(&Unpacked { neg: false, ..*u }), false);
+    }
+    // The unrounded integer quotient and remainder stay in range even in the top binade.
+    let x = (u.sig as u128) << (u.exp + 2);
+    let k = x / PI66;
+    let rem = x % PI66;
+    if rem > PI66 / 2 {
+        (Big::norm(true, 62, PI66 - rem), k & 1 == 0)
+    } else {
+        (Big::norm(false, 62, rem), k & 1 == 1)
+    }
+}
+
+/// The polynomials of the Intel FPTAN, minimax approximations (Remez, not fitted) whose error
+/// curves read from probes on INTEL-6-60 equioscillate as these do (
+/// `X87.FPTAN.INTEL-6-60.VALUE-table-minimax`, `VALUE-small-minimax`), carried at 128 bits (the
+/// small path's sine loses rows when its coefficients are rounded to 67 or 70 bits). With
+/// `z = d^2`:
+/// in the table path (`|d|` up to 1/16) `1 - cos d = z P(z)` and `d - sin d = d z Q(z)`, P and Q
+/// cubics on `|d| <= 65/1024`, P of least absolute error in cos d, Q of least relative error in
+/// sin d; below 1/4 `(1 - cos x)/x^2` and `(x - sin x)/x^3` are H and G, quintics on `|x| <=
+/// 65/256` with the same criteria.
+const FPTAN_TABLE_P: [Big; 4] = [
+    Big {
+        neg: false,
+        e: -2,
+        m: 0xffff_ffff_ffff_ff44_ff8c_c6bd_0f40_0000,
+    },
+    Big {
+        neg: true,
+        e: -5,
+        m: 0xaaaa_aaaa_aa73_9f4b_601b_e388_aaaa_aaab,
+    },
+    Big {
+        neg: false,
+        e: -10,
+        m: 0xb60b_60a1_e633_2ac8_d381_0b60_b60b_60b6,
+    },
+    Big {
+        neg: true,
+        e: -16,
+        m: 0xd007_311a_4f23_73a2_80d0_0d00_d00d_00d0,
+    },
+];
+const FPTAN_TABLE_Q: [Big; 4] = [
+    Big {
+        neg: false,
+        e: -3,
+        m: 0xaaaa_aaaa_aaaa_aa88_aa78_f00c_8b54_aaab,
+    },
+    Big {
+        neg: true,
+        e: -7,
+        m: 0x8888_8888_8874_8456_4cad_d277_8888_8889,
+    },
+    Big {
+        neg: false,
+        e: -13,
+        m: 0xd00d_00c1_664a_0df1_a096_8d00_d00d_00d0,
+    },
+    Big {
+        neg: true,
+        e: -19,
+        m: 0xb8ea_e330_081d_8922_960e_4472_800b_8ef2,
+    },
+];
+const FPTAN_SMALL_H: [Big; 6] = [
+    Big {
+        neg: false,
+        e: -2,
+        m: 0xffff_ffff_ffff_ffff_bfa2_5103_1650_9c00,
+    },
+    Big {
+        neg: true,
+        e: -5,
+        m: 0xaaaa_aaaa_aaaa_a84c_0791_ca74_640a_aaab,
+    },
+    Big {
+        neg: false,
+        e: -10,
+        m: 0xb60b_60b6_0b42_f753_f4aa_908e_b60b_60b6,
+    },
+    Big {
+        neg: true,
+        e: -16,
+        m: 0xd00d_00ce_b5b1_1345_04e1_3d00_d00d_00d0,
+    },
+    Big {
+        neg: false,
+        e: -22,
+        m: 0x93f2_75e8_7113_0fa2_c44b_69f5_333c_725b,
+    },
+    Big {
+        neg: true,
+        e: -29,
+        m: 0x8f49_d9a4_c89d_d100_26d4_c3d6_7f42_5f60,
+    },
+];
+const FPTAN_SMALL_G: [Big; 6] = [
+    Big {
+        neg: false,
+        e: -3,
+        m: 0xaaaa_aaaa_aaaa_aaaa_a215_6082_b137_602b,
+    },
+    Big {
+        neg: true,
+        e: -7,
+        m: 0x8888_8888_8888_87e6_bea3_75cd_89b0_8889,
+    },
+    Big {
+        neg: false,
+        e: -13,
+        m: 0xd00d_00d0_0cf0_f26b_b981_fd54_d00d_00d0,
+    },
+    Big {
+        neg: true,
+        e: -19,
+        m: 0xb8ef_1d29_ff1b_5784_a745_4c72_800b_8ef2,
+    },
+    Big {
+        neg: false,
+        e: -26,
+        m: 0xd732_22e6_968a_24e8_133f_25c1_bee3_8f10,
+    },
+    Big {
+        neg: true,
+        e: -33,
+        m: 0xb062_4323_93c6_abf3_1c19_8e91_d7b4_269e,
+    },
+];
+
+/// `k[0] + k[1] z + k[2] z^2 + ...` by Horner's rule in the 128-bit software float.
+fn big_poly(k: &[Big], z: Big) -> Big {
+    k[..k.len() - 1].iter().rev().fold(k[k.len() - 1], |acc, &c| acc.mul(z).add(c))
+}
+
+/// Sine and cosine of `r` (`|r|` at most about pi/4) as the Intel FPTAN forms them, each cut
+/// toward zero to 67 bits. Below 1/4: `z = r^2` cut to 67 bits, the two polynomials
+/// (`FPTAN_SMALL_H`, `FPTAN_SMALL_G`) rounded to 64 bits as multiplier operands and the products
+/// cut to 67 bits (`X87.FPTAN.INTEL-6-60.VALUE-small-evaluation`). From 1/4 a table of
+/// quarter-binade intervals: `c` the interval's centre (`|r|` cut to 3 significant bits plus
+/// half its last place), sin c and cos c rounded to nearest at 67 bits, `d = r - c`, `z = d^2`
+/// cut to 67 bits (`X87.FPTAN.INTEL-6-60.VALUE-table-square`), sin d as `RN64(d - d z Q(z))`
+/// and `1 - cos d` as `RN64(z RN64(P(z)))` (`FPTAN_TABLE_P`, `FPTAN_TABLE_Q`), the four products
+/// cut to 67 bits and the corrections cut to 67 bits before they are added.
+fn fptan_sincos_intel(r: Big) -> (Big, Big) {
+    let cut67 = |b: Big| Big {
+        m: b.m & !((1u128 << 61) - 1),
+        ..b
+    };
+    let ar = Big { neg: false, ..r };
+    let (s, c) = if ar.is_zero() {
+        (ar, Big::from_u64(1))
+    } else if ar.e < -2 {
+        // z = r^2 cut to 67 bits; 1 - cos r = cut67(z * RN64((1 - cos)/z)); r - sin r =
+        // cut67(r * RN64(z * RN64((r - sin r)/(r z)))); each difference with 1 or r is exact
+        // (big_add_exact) and cut to 67 bits below.
+        let z = cut67(ar.mul(ar));
+        let w = cut67(z.mul(big_round_nearest(big_poly(&FPTAN_SMALL_H, z), 64)));
+        let p = big_round_nearest(big_poly(&FPTAN_SMALL_G, z), 64);
+        let d = cut67(ar.mul(big_round_nearest(z.mul(p), 64)));
+        (big_add_exact(ar, d.neg()).0, big_add_exact(Big::from_u64(1), w.neg()).0)
+    } else {
+        let centre = Big {
+            m: (ar.m >> 125 << 125) | 1 << 124,
+            ..ar
+        };
+        let (sk, ck) = (
+            big_round_nearest(big_sin(centre), 67),
+            big_round_nearest(big_cos(centre), 67),
+        );
+        let d = ar.sub(centre);
+        let z = cut67(d.mul(d));
+        let sd = big_round_nearest(d.sub(d.mul(z.mul(big_poly(&FPTAN_TABLE_Q, z)))), 64);
+        // 1 - cos d
+        let w = big_round_nearest(z.mul(big_round_nearest(big_poly(&FPTAN_TABLE_P, z), 64)), 64);
+        let ds = cut67(cut67(ck.mul(sd)).sub(cut67(sk.mul(w))));
+        let dc = cut67(cut67(sk.mul(sd)).add(cut67(ck.mul(w))));
+        (sk.add(ds), ck.sub(dc))
+    };
+    (cut67(if r.neg { s.neg() } else { s }), cut67(c))
+}
+
+/// The Intel FPTAN (measured on INTEL-6-60, docs/x87-atlas/CLAIMS.md): `|x|` reduced
+/// by pi/2 with the 66-bit pi, exactly (k the nearest integer to `|x| / (pi66/2)`, `r = |x| - k
+/// pi66/2`); sin r and cos r as `fptan_sincos_intel` forms them; `S / C` for an even k and
+/// `-C / S` for an odd one, x's sign, rounded once. Below 2^-32 this gives the hardware's one unit
+/// less than the operand toward zero. From 2^62 in magnitude (and for special operands) the exact
+/// rounding.
+fn fptan_intel(x: &Ext80, cw: u16) -> Ext80 {
+    let u = unpack(x);
+    if u.class != Class::Finite || u.exp >= 62 {
+        return ext_tan(x, cw);
+    }
+    if u.exp < -68 {
+        // Below 2^-68 the operand itself, exact (measured: every operand from 2^-16382 to just
+        // below 2^-68 under RD; from 2^-68 up one unit less, `RC-tiny`).
+        return round_pack(u.neg, u.exp, (u.sig as u128) << 64, false, precision_of(cw), rc_of(cw));
+    }
+    let (r, odd) = reduce_half_pi_66(&u);
+    let (s, c) = fptan_sincos_intel(r);
+    let v = if odd { c.div(s).neg() } else { s.div(c) };
+    let v = if u.neg { v.neg() } else { v };
+    round_pack(v.neg, v.e, v.m, true, precision_of(cw), rc_of(cw))
+}
+
+/// Common constant term inferred from AMD's tiny-angle rounding cycles.
+const FPTAN_AMD_CONSTANT: Fp68 = Fp68 {
+    neg: false,
+    e: 0,
+    m: 0xb_9f25_a5ee_f7c7_9a2c,
+};
+
+/// Nonconstant terms of r P(r²) / Q(r²) for |r| <= pi/4. Each tuple is a sign,
+/// exponent and 68-bit significand. Direct and reciprocal probes on AMD-23-1
+/// distinguish the higher terms with Q's leading coefficient fixed at 2^-19
+/// (docs/x87-atlas/CLAIMS.md).
+const FPTAN_AMD_P: [(bool, i32, u128); 4] = [
+    (true, -3, 0xc_c3a3_70aa_4a78_9270),
+    (false, -8, 0xb_ae23_c0c0_df90_b4e9),
+    (true, -15, 0xa_fa1f_16e6_fb50_0d11),
+    (false, -25, 0xb_6a50_3b05_6eb1_3db4),
+];
+const FPTAN_AMD_Q: [(bool, i32, u128); 4] = [
+    (true, -1, 0xa_f057_4ac9_e278_8b64),
+    (false, -5, 0xa_36f5_651e_07ee_2670),
+    (true, -11, 0x9_978e_ffe4_8a95_ac2f),
+    (false, -19, 0x8_0000_0000_0000_0000),
+];
+
+fn fptan_amd_poly(z: Fp68, coefficients: &[(bool, i32, u128); 4]) -> Fp68 {
+    amd_poly(z, coefficients)
+        .mul_rn(z)
+        .add_rn(FPTAN_AMD_CONSTANT)
+}
+
+/// AMD-23-1 FPTAN reduces the argument by pi66/2. Below 2^-34 in magnitude,
+/// both polynomials round to their common constant. The quotient or its
+/// negative reciprocal rounds once under the caller's rounding control.
+fn fptan_amd(x: &Ext80, cw: u16) -> Ext80 {
+    let u = unpack(x);
+    if u.class != Class::Finite {
+        return ext_tan(x, cw);
+    }
+    if u.exp >= 63 {
+        return *x;
+    }
+    let (r, odd) = reduce_half_pi_66(&u);
+    let arg = Fp68 {
+        neg: r.neg ^ u.neg,
+        e: r.e,
+        m: r.m >> 60,
+    };
+    let (p, denominator) = if r.e < -34 {
+        (FPTAN_AMD_CONSTANT, FPTAN_AMD_CONSTANT)
+    } else {
+        let z = arg.mul_rn(arg);
+        (
+            fptan_amd_poly(z, &FPTAN_AMD_P),
+            fptan_amd_poly(z, &FPTAN_AMD_Q),
+        )
+    };
+    let numerator = arg.mul_rn(p);
+    if odd {
+        denominator.div_to_ext(
+            Fp68 {
+                neg: !numerator.neg,
+                ..numerator
+            },
+            cw,
+        )
+    } else {
+        numerator.div_to_ext(denominator, cw)
+    }
+}
+
+/// Intel (`Soft-Intel`, `Hybrid-Intel`).
+pub(crate) mod intel {
+    use super::{Ext80, transcendental_cw};
+
+    /// `x * ln 2` cut toward zero to 67 bits, then `e^t - 1` of the cut `t` formed as below and
+    /// rounded once: the shape the x87 atlas's interval probe found on INTEL-6-60. `ln 2` is
+    /// `0xB17217F7D1CF79ABC * 2^-68` (ln 2 rounded to 66, 67 or 68 bits: the same value). Below
+    /// 2^-68 the hardware returns `x * ln 2` rounded once, without the cut. `e^t - 1` is
+    /// `t + Q`, Q formed as `t64 * R` rounded to 64 bits (t64: t rounded to 64 bits, ties away;
+    /// R = (e^t - 1 - t) / t cut to 67 bits) and added to t exactly. From 1/4 to 1/2 a table
+    /// centred at (2j + 1)/128 (`f2xm1_table64`); from 1/2 up the exact rounding stays the
+    /// guess. Deep walks: every row from 2^-11 down, 99.6% in each binade from 2^-3 to 1/2
+    /// (docs/x87-atlas/CLAIMS.md).
+    pub(crate) fn ext_f2xm1(x: &Ext80, cw: u16) -> Ext80 {
+        super::f2xm1_cut67(x, transcendental_cw(cw))
+    }
+
+    /// `log2(x)` cut to 67 bits, times `y` exactly, rounded once: the form fitted to
+    /// probe results on INTEL-6-60. Measured state there: see the test
+    /// `fyl2x_models_against_this_processor`.
+    pub(crate) fn ext_fyl2x(y: &Ext80, x: &Ext80, cw: u16) -> Ext80 {
+        super::fyl2x_intel(y, x, transcendental_cw(cw))
+    }
+
+    /// The angle of the smaller ratio (below 3/64 the arctangent of the quotient cut to 67 bits,
+    /// below 2^-40 that quotient itself; a table of atan(j/32) from 3/64 to 1), and outside the
+    /// first octant pi/2 or pi with that angle cut to 67 bits (`fpatan_table32`).
+    pub(crate) fn ext_fpatan(y: &Ext80, x: &Ext80, cw: u16) -> Ext80 {
+        super::fpatan_intel(y, x, transcendental_cw(cw))
+    }
+
+    /// The operand reduced by pi/2 with the 66-bit pi, sin r and cos r each cut to 67 bits (from
+    /// 1/4 through a table), their quotient rounded once (`fptan_intel`).
+    pub(crate) fn ext_tan(x: &Ext80, cw: u16) -> Ext80 {
+        super::fptan_intel(x, transcendental_cw(cw))
+    }
+}
+
+/// AMD (`Soft-AMD`, `Hybrid-AMD`): Excel's reference machine is AMD.
+pub(crate) mod amd {
+    use super::{Ext80, transcendental_cw};
+
+    /// 68-bit rational `[7/6]` approximation of `tanh(x ln 2 / 2) = x P(x^2) / Q(x^2)`,
+    /// reconstructed by one division `(2 u) / (Q(x^2) - u)` rounded once under the
+    /// rounding control: the shape the x87 atlas's interval probe found on AMD-23-1
+    /// (identical canary digests to Excel's Ryzen 7 4800H). Exact on every probed
+    /// row below 2^-6 and >99.97% on `[-1/2, 1/2]` (`map-exp`, `map-pow2`, `deep`).
+    pub(crate) fn ext_f2xm1(x: &Ext80, cw: u16) -> Ext80 {
+        super::f2xm1_amd_rat68(x, transcendental_cw(cw))
+    }
+
+    /// A split 68-bit logarithm with a rational correction, times y exactly.
+    pub(crate) fn ext_fyl2x(y: &Ext80, x: &Ext80, cw: u16) -> Ext80 {
+        super::fyl2x_amd(y, x, transcendental_cw(cw))
+    }
+
+    /// Round the smaller ratio to 68 bits before taking its arctangent.
+    pub(crate) fn ext_fpatan(y: &Ext80, x: &Ext80, cw: u16) -> Ext80 {
+        super::fpatan_amd(y, x, transcendental_cw(cw))
+    }
+
+    /// The pi66 reduction and 68-bit tangent ratio.
+    pub(crate) fn ext_tan(x: &Ext80, cw: u16) -> Ext80 {
+        super::fptan_amd(x, transcendental_cw(cw))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    pub(super) fn ext_bits(x: &Ext80) -> u128 {
+        let mut b = [0u8; 16];
+        b[..10].copy_from_slice(&x.0);
+        u128::from_le_bytes(b)
+    }
+
+    /// The hardware's transcendental instructions ignore precision control (SDM vol. 1 8.1.5.2,
+    /// APM vol. 1 6.2.3.2; measured on INTEL-6-60: 0 of 20,000 operands differ for each), so the
+    /// vendor models do. The exact-rounding reference keeps rounding to the field.
+    #[cfg_attr(not(target_arch = "wasm32"), test)]
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    fn vendor_models_ignore_precision_control() {
+        let third = ext_div(&ext_one(), &ext_from_f64(3.0), CW_PC64_RN);
+        let seven = ext_from_f64(7.0);
+        for narrow in [CW_PC53_RN, CW_PC24_RN] {
+            assert_eq!(
+                intel::ext_f2xm1(&third, narrow),
+                intel::ext_f2xm1(&third, CW_PC64_RN)
+            );
+            assert_eq!(
+                amd::ext_f2xm1(&third, narrow),
+                amd::ext_f2xm1(&third, CW_PC64_RN)
+            );
+            assert_eq!(
+                intel::ext_fyl2x(&third, &seven, narrow),
+                intel::ext_fyl2x(&third, &seven, CW_PC64_RN)
+            );
+            assert_eq!(
+                amd::ext_fyl2x(&third, &seven, narrow),
+                amd::ext_fyl2x(&third, &seven, CW_PC64_RN)
+            );
+            assert_eq!(
+                intel::ext_fpatan(&third, &seven, narrow),
+                intel::ext_fpatan(&third, &seven, CW_PC64_RN)
+            );
+            assert_eq!(
+                amd::ext_fpatan(&third, &seven, narrow),
+                amd::ext_fpatan(&third, &seven, CW_PC64_RN)
+            );
+            assert_eq!(
+                intel::ext_tan(&third, narrow),
+                intel::ext_tan(&third, CW_PC64_RN)
+            );
+            assert_eq!(
+                amd::ext_tan(&third, narrow),
+                amd::ext_tan(&third, CW_PC64_RN)
+            );
+            assert_ne!(ext_f2xm1(&third, narrow), ext_f2xm1(&third, CW_PC64_RN));
+        }
+        // Rounding control is honoured: toward zero is below to nearest here.
+        let rz = CW_PC64_RN | 0x0C00;
+        assert_ne!(
+            amd::ext_f2xm1(&third, rz),
+            amd::ext_f2xm1(&third, CW_PC64_RN)
+        );
+    }
+
+    /// AMD-23-1, CPUID 00800f12, microcode 0x1000065. The atlas's canary probes read both
+    /// logarithm paths and the product with ordinary y, FLDLN2 and FLDLG2.
+    #[cfg_attr(not(target_arch = "wasm32"), test)]
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    fn amd_fyl2x_returns_the_measured_amd_results() {
+        let value = |h: u128| pack_raw(h >> 79 == 1, (h >> 64) as u16 & 0x7fff, h as u64);
+        for [y, x, rn, rd, ru] in [
+            // The polynomial correction rounded RN onto a binary64 midpoint.
+            [
+                0x3ffe_b172_17f7_d1cf_79ac,
+                0x3ffe_b508_48fe_6268_5800,
+                0xbffd_b168_a92b_97c7_ebff,
+                0xbffd_b168_a92b_97c7_ec00,
+                0xbffd_b168_a92b_97c7_ebff,
+            ],
+            [
+                0x3ffd_c35f_5d78_6aca_c0e3,
+                0x3ffd_b300_341a_7422_3691,
+                0xbffe_941c_17ef_a563_6dc5,
+                0xbffe_941c_17ef_a563_6dc6,
+                0xbffe_941c_17ef_a563_6dc5,
+            ],
+            [
+                0x3fff_8000_0000_0000_0000,
+                0x3ffe_c000_0000_0000_0019,
+                0xbffd_d47f_cb8c_0852_f060,
+                0xbffd_d47f_cb8c_0852_f061,
+                0xbffd_d47f_cb8c_0852_f060,
+            ],
+            [
+                0x3ffe_b172_17f7_d1cf_79ac,
+                0x3c01_a184_b16a_bf3e_5000,
+                0xc008_b10a_7c31_7207_f3cf,
+                0xc008_b10a_7c31_7207_f3cf,
+                0xc008_b10a_7c31_7207_f3ce,
+            ],
+            [
+                0x3ff7_ca19_4e56_847b_4290,
+                0x3fee_e568_3976_3ded_88a4,
+                0xbffb_cc18_f79e_c6d7_39c3,
+                0xbffb_cc18_f79e_c6d7_39c4,
+                0xbffb_cc18_f79e_c6d7_39c3,
+            ],
+            [
+                0x3ffd_9a20_9a84_fbcf_f799,
+                0x3c08_f392_8be4_9d45_5800,
+                0xc007_98a2_0d2f_a736_dc87,
+                0xc007_98a2_0d2f_a736_dc87,
+                0xc007_98a2_0d2f_a736_dc86,
+            ],
+            [
+                0x3ffe_b172_17f7_d1cf_79ac,
+                0x4001_c2b6_0b6f_17fd_5800,
+                0x3fff_e723_d59d_9c84_6fac,
+                0x3fff_e723_d59d_9c84_6fac,
+                0x3fff_e723_d59d_9c84_6fad,
+            ],
+            [
+                0x3ffd_9a20_9a84_fbcf_f799,
+                0x3db0_9f52_813c_e19e_7000,
+                0xc006_b1d0_4c14_5e09_aa1d,
+                0xc006_b1d0_4c14_5e09_aa1d,
+                0xc006_b1d0_4c14_5e09_aa1c,
+            ],
+            [
+                0xc001_b5be_500f_a92b_2800,
+                0x4003_cb6e_a7e8_b23b_4800,
+                0xc003_d41c_e9bc_644d_cc1b,
+                0xc003_d41c_e9bc_644d_cc1b,
+                0xc003_d41c_e9bc_644d_cc1a,
+            ],
+        ] {
+            let (y, x) = (value(y), value(x));
+            for (cw, expected) in [(CW_PC64_RN, rn), (0x173f, rd), (0x1b3f, ru)] {
+                assert_eq!(amd::ext_fyl2x(&y, &x, cw), value(expected), "{y:?} {x:?}");
+            }
+        }
+    }
+
+    /// `FYL2X(FLDLN2, x)` as LN calls it, on six binary64 operands where the Intel hardware is one
+    /// unit below the exact rounding: results read on INTEL-6-60 (CPUID 000306c1,
+    /// 2026-12-06, `x87-atlas canary --listed`, set `FYL2X/chain-ln`). The Intel model returns the
+    /// hardware's bits. The AMD measurements on these operands equal the exact rounding.
+    #[cfg_attr(not(target_arch = "wasm32"), test)]
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    fn intel_fyl2x_returns_the_measured_intel_results() {
+        let value = |se: u16, sig: u64| pack_raw(se & 0x8000 != 0, se & 0x7fff, sig);
+        // (x, the Intel hardware's result); the exact rounding is one unit larger in magnitude.
+        let rows: [((u16, u64), (u16, u64)); 6] = [
+            (
+                (0x3ee9, 0xa1f0_50bd_9389_2000),
+                (0xc006, 0xc075_b0c2_8eb2_c07e),
+            ),
+            (
+                (0x3d20, 0x90a8_b453_9da0_6000),
+                (0xc007, 0xfeab_a046_7e6b_03d8),
+            ),
+            (
+                (0x41d9, 0x8cdd_b7be_aca0_5800),
+                (0x4007, 0xa452_e2b0_765e_9473),
+            ),
+            (
+                (0x410d, 0xfe2e_a4af_cc51_3800),
+                (0x4006, 0xbbd5_f45b_0d28_3067),
+            ),
+            (
+                (0x43cc, 0xb427_2ee4_def9_c800),
+                (0x4008, 0xa8b1_88f0_ffc0_0144),
+            ),
+            (
+                (0x4114, 0xd05b_90e5_c52a_9000),
+                (0x4006, 0xc07d_2ec6_33a2_2c19),
+            ),
+        ];
+        for ((xe, xs), (re, rs)) in rows {
+            let (x, hardware) = (value(xe, xs), value(re, rs));
+            let exact = value(re, rs + 1);
+            assert_eq!(
+                intel::ext_fyl2x(&ext_ln2(), &x, CW_PC64_RN),
+                hardware,
+                "{x:?}"
+            );
+            assert_eq!(ext_fyl2x(&ext_ln2(), &x, CW_PC64_RN), exact, "{x:?}");
+            assert_eq!(amd::ext_fyl2x(&ext_ln2(), &x, CW_PC64_RN), exact, "{x:?}");
+        }
+        // From 7/8 to 9/8 (the near-1 path), y = 1: four operands where log2 x cut to 67 bits is
+        // one unit off under RN; (x, RN, RD, RU) read on INTEL-6-60 (`x87-atlas intervals` on
+        // 400,000 random operands of the band, 2026-12-06).
+        let near_one: [[u128; 4]; 4] = [
+            [
+                0x3fff_8376_49dc_caff_f72a,
+                0x3ffa_9db5_0bc2_6976_0f11,
+                0x3ffa_9db5_0bc2_6976_0f11,
+                0x3ffa_9db5_0bc2_6976_0f12,
+            ],
+            [
+                0x3fff_8f61_d43c_d2ac_efe9,
+                0x3ffc_a7a6_a065_ecbe_1c63,
+                0x3ffc_a7a6_a065_ecbe_1c63,
+                0x3ffc_a7a6_a065_ecbe_1c64,
+            ],
+            [
+                0x3ffe_fde2_aca2_3de6_d968,
+                0xbff8_c40d_8279_ffdd_2d12,
+                0xbff8_c40d_8279_ffdd_2d13,
+                0xbff8_c40d_8279_ffdd_2d12,
+            ],
+            [
+                0x3ffe_e8f2_5465_bf44_8fe4,
+                0xbffc_8b69_7911_98c9_010d,
+                0xbffc_8b69_7911_98c9_010e,
+                0xbffc_8b69_7911_98c9_010d,
+            ],
+        ];
+        let image = |h: u128| pack_raw(h >> 79 == 1, (h >> 64) as u16 & 0x7fff, h as u64);
+        for [x, rn, rd, ru] in near_one {
+            let x = image(x);
+            let one = ext_one();
+            assert_ne!(
+                fyl2x_log2_chopped(&one, &x, CW_PC64_RN | 0x0300, 67),
+                image(rn),
+                "{x:?}"
+            );
+            assert_eq!(intel::ext_fyl2x(&one, &x, CW_PC64_RN), image(rn), "{x:?}");
+            assert_eq!(intel::ext_fyl2x(&one, &x, 0x173f), image(rd), "{x:?}");
+            assert_eq!(intel::ext_fyl2x(&one, &x, 0x1b3f), image(ru), "{x:?}");
+        }
+        // Exact cases stay exact: a power of two, and y = 0.
+        let eight = ext_from_f64(8.0);
+        assert_eq!(
+            intel::ext_fyl2x(&ext_ln2(), &eight, CW_PC64_RN),
+            ext_fyl2x(&ext_ln2(), &eight, CW_PC64_RN)
+        );
+        assert_eq!(
+            intel::ext_fyl2x(&zero(false), &ext_from_f64(3.0), CW_PC64_RN),
+            zero(false)
+        );
+        // Under Excel's control word the AMD model is today's software x87 on all four.
+        let third = ext_div(&ext_one(), &ext_from_f64(3.0), CW_PC64_RN);
+        assert_eq!(
+            amd::ext_f2xm1(&third, CW_PC64_RN),
+            ext_f2xm1(&third, CW_PC64_RN)
+        );
+        assert_eq!(
+            amd::ext_fpatan(&third, &ext_one(), CW_PC64_RN),
+            ext_fpatan(&third, &ext_one(), CW_PC64_RN)
+        );
+        assert_eq!(
+            amd::ext_tan(&third, CW_PC64_RN),
+            ext_tan(&third, CW_PC64_RN)
+        );
+    }
+
+    /// Normal FPATAN operands measured on AMD-23-1.
+    #[cfg_attr(not(target_arch = "wasm32"), test)]
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    fn amd_fpatan_returns_the_measured_amd_results() {
+        let value = |h: u128| pack_raw(h >> 79 == 1, (h >> 64) as u16 & 0x7fff, h as u64);
+        for (y, x, cw, expected) in [
+            (
+                0xbfc0_d275_e53f_89ce_067f,
+                0x3fff_e58e_b3ec_9d63_55d1,
+                0x173f,
+                0xbfbf_eab4_0de1_d3e6_9cf6,
+            ),
+            (
+                0x3fff_cc62_7e34_d339_7d2e,
+                0x3fc1_e70a_2fef_1040_2a28,
+                CW_PC64_RN,
+                0x3fff_c90f_daa2_2168_c232,
+            ),
+            (
+                0xbfff_f68c_e960_ab14_050a,
+                0xbfca_a15f_d708_1ef7_8030,
+                0x1b3f,
+                0xbfff_c90f_daa2_2168_c4d2,
+            ),
+            // An exact core result under upward rounding, and a reciprocal
+            // needing the core angle rounded before subtraction from pi/2.
+            (
+                0x3fff_b3bc_b757_dc57_0f3c,
+                0x3fff_e595_efd3_5b8f_ee22,
+                0x1b3f,
+                0x3ffe_aa09_ccce_64c0_98e1,
+            ),
+            (
+                0x4000_a172_0990_ac3e_62c7,
+                0x3fff_d9de_0163_d122_4fc2,
+                CW_PC64_RN,
+                0x3ffe_fa2b_775e_95ee_fa88,
+            ),
+        ] {
+            assert_eq!(amd::ext_fpatan(&value(y), &value(x), cw), value(expected));
+        }
+    }
+
+    /// Normal FPTAN operands measured on AMD-23-1.
+    #[cfg_attr(not(target_arch = "wasm32"), test)]
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    fn amd_fptan_returns_the_measured_amd_results() {
+        let value = |h: u128| pack_raw(h >> 79 == 1, (h >> 64) as u16 & 0x7fff, h as u64);
+        for (x, cw, expected) in [
+            (0x3faf_8400_0000_0000_0000, 0x173f, 0x3faf_83ff_ffff_ffff_ffff),
+            (0x3faf_c000_0000_0000_0000, 0x1b3f, 0x3faf_c000_0000_0000_0000),
+            (0xbfba_b0fe_e97f_f68b_cf96, 0x1b3f, 0xbfba_b0fe_e97f_f68b_cf95),
+            (0x4000_d58e_c21e_dbd7_3e7a, CW_PC64_RN, 0x3ffc_ca82_e9e0_9edd_a4c8),
+            // One step down in the magnitude of Q3 changes the directed result.
+            (
+                0x3ffe_c192_054b_7761_ab0f,
+                0x173f,
+                0x3ffe_f170_5ab2_465c_8d1c,
+            ),
+            // One step up in P4 changes this reciprocal at round-to-nearest.
+            (
+                0x3ffe_d338_fda1_c033_85a6,
+                CW_PC64_RN,
+                0x3fff_8a96_2018_1e60_9d6a,
+            ),
+        ] {
+            assert_eq!(amd::ext_tan(&value(x), cw), value(expected));
+        }
+    }
+
+    /// `FPTAN` on four operands where the Intel hardware's results are not the exact rounding's.
+    #[cfg_attr(not(target_arch = "wasm32"), test)]
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    fn intel_fptan_returns_the_measured_intel_results() {
+        let value = |h: u128| pack_raw(h >> 79 == 1, (h >> 64) as u16 & 0x7fff, h as u64);
+        // (x, RN, RD, RU) read on INTEL-6-60 (`x87-atlas intervals` on random operands,
+        // 2026-12-06): two near 0.024 where the exact rounding is one unit off under
+        // RN, and two below 2^-32 where the hardware returns the operand under RN and one unit
+        // less in magnitude toward zero (`X87.FPTAN.INTEL-6-60.RC-tiny`). The Intel model, sin x
+        // and cos x each cut to 67 bits and their quotient rounded once, returns all.
+        let rows: [[u128; 4]; 4] = [
+            [
+                0x3ff9_c65f_c674_9500_e722,
+                0x3ff9_c669_b438_e8cd_bd33,
+                0x3ff9_c669_b438_e8cd_bd33,
+                0x3ff9_c669_b438_e8cd_bd34,
+            ],
+            [
+                0xbff9_b4e1_a9c1_41ef_835f,
+                0xbff9_b4e9_3098_993b_a359,
+                0xbff9_b4e9_3098_993b_a35a,
+                0xbff9_b4e9_3098_993b_a359,
+            ],
+            [
+                0x3fd7_cc3f_e48f_855c_dff8,
+                0x3fd7_cc3f_e48f_855c_dff8,
+                0x3fd7_cc3f_e48f_855c_dff7,
+                0x3fd7_cc3f_e48f_855c_dff8,
+            ],
+            [
+                0xbfd7_f31c_5e52_6bd7_0d89,
+                0xbfd7_f31c_5e52_6bd7_0d89,
+                0xbfd7_f31c_5e52_6bd7_0d89,
+                0xbfd7_f31c_5e52_6bd7_0d88,
+            ],
+        ];
+        // From 1/4 to pi/4, the table path: four operands (x87-atlas intervals, same day) where the
+        // exact rounding is one unit off under RN.
+        let table: [[u128; 4]; 4] = [
+            [
+                0x3ffd_b83f_857e_5fc0_c8b5,
+                0x3ffd_c0a2_ded5_ddc7_984f,
+                0x3ffd_c0a2_ded5_ddc7_984e,
+                0x3ffd_c0a2_ded5_ddc7_984f,
+            ],
+            [
+                0xbffd_929f_61e6_3d53_691f,
+                0xbffd_96c4_471b_00a0_fb3d,
+                0xbffd_96c4_471b_00a0_fb3e,
+                0xbffd_96c4_471b_00a0_fb3d,
+            ],
+            [
+                0x3ffe_9e6c_7906_60c7_9986,
+                0x3ffe_b650_54c4_892d_e545,
+                0x3ffe_b650_54c4_892d_e544,
+                0x3ffe_b650_54c4_892d_e545,
+            ],
+            [
+                0xbffe_b316_b561_1d00_7cdc,
+                0xbffe_d76f_863c_a706_affa,
+                0xbffe_d76f_863c_a706_affa,
+                0xbffe_d76f_863c_a706_aff9,
+            ],
+        ];
+        // In the table path, sin r rounded to 64 bits enters the products and the two
+        // corrections are cut to 67 bits: three operands the table form without those two steps
+        // misses under RN (same host and day).
+        let corrections: [[u128; 4]; 3] = [
+            [
+                0x3ffd_bb50_96aa_7eeb_d337,
+                0x3ffd_c425_1afb_0d6e_2923,
+                0x3ffd_c425_1afb_0d6e_2923,
+                0x3ffd_c425_1afb_0d6e_2924,
+            ],
+            [
+                0xbffd_e282_b9d1_0744_485d,
+                0xbffd_f28b_73ec_a2b1_bb29,
+                0xbffd_f28b_73ec_a2b1_bb2a,
+                0xbffd_f28b_73ec_a2b1_bb29,
+            ],
+            [
+                0x3ffe_bfe9_823b_2d7e_fa7e,
+                0x3ffe_ee53_1bb1_fce8_51aa,
+                0x3ffe_ee53_1bb1_fce8_51a9,
+                0x3ffe_ee53_1bb1_fce8_51aa,
+            ],
+        ];
+        // Above pi/4 the operand is reduced by pi/2 with the 66-bit pi, exactly, and an odd
+        // quotient returns -cos r / sin r with the same cuts: four operands from 1 to 2^12 (an
+        // even and an odd quotient with r below 1/4 and in the table; same host and day).
+        let reduced: [[u128; 4]; 4] = [
+            [
+                0x4005_e267_f77f_7dc2_6a4f,
+                0x3ffb_d955_98c2_919e_5dbb,
+                0x3ffb_d955_98c2_919e_5dba,
+                0x3ffb_d955_98c2_919e_5dbb,
+            ],
+            [
+                0xc001_9796_7bc4_f616_7e59,
+                0x4004_a1b5_c714_8490_9343,
+                0x4004_a1b5_c714_8490_9342,
+                0x4004_a1b5_c714_8490_9343,
+            ],
+            [
+                0x4003_e6f6_db47_67e4_2675,
+                0x3ffe_adb7_165d_07ca_229c,
+                0x3ffe_adb7_165d_07ca_229b,
+                0x3ffe_adb7_165d_07ca_229c,
+            ],
+            [
+                0x4003_c230_193f_ba1b_3f96,
+                0xbfff_9474_9b3c_c11c_db3d,
+                0xbfff_9474_9b3c_c11c_db3e,
+                0xbfff_9474_9b3c_c11c_db3d,
+            ],
+        ];
+        // Below 1/4: z = x^2 cut to 67 bits; 1 - cos x as z times (1 - cos x)/z rounded to nearest at 64
+        // bits, cut to 67 bits; x - sin x as x times (z times (x - sin x)/(x z) rounded to 64 bits)
+        // rounded to 64 bits, cut to 67 bits (INTEL-6-60, 2026-12-06, `intervals`).
+        let small: [[u128; 4]; 6] = [
+            [
+                0xbffa_d0ff_db97_4f63_4961,
+                0xbffa_d12e_5709_371d_831a,
+                0xbffa_d12e_5709_371d_831b,
+                0xbffa_d12e_5709_371d_831a,
+            ],
+            [
+                0x3ffa_da2b_0b9e_8029_348c,
+                0x3ffa_da5f_ec1a_db8d_58a6,
+                0x3ffa_da5f_ec1a_db8d_58a5,
+                0x3ffa_da5f_ec1a_db8d_58a6,
+            ],
+            [
+                0x3ffb_b2bb_b125_2cca_54aa,
+                0x3ffb_b330_3632_27a5_6900,
+                0x3ffb_b330_3632_27a5_68ff,
+                0x3ffb_b330_3632_27a5_6900,
+            ],
+            [
+                0xbffb_c9a6_41bd_f0f8_95e8,
+                0xbffb_ca4d_ba18_8b59_94a1,
+                0xbffb_ca4d_ba18_8b59_94a2,
+                0xbffb_ca4d_ba18_8b59_94a1,
+            ],
+            [
+                0xbffc_f900_351c_da6e_2724,
+                0xbffc_fe07_0822_c147_8158,
+                0xbffc_fe07_0822_c147_8159,
+                0xbffc_fe07_0822_c147_8158,
+            ],
+            [
+                0x3ffc_b07f_449a_f1b3_7c1c,
+                0x3ffc_b244_162d_94df_4796,
+                0x3ffc_b244_162d_94df_4796,
+                0x3ffc_b244_162d_94df_4797,
+            ],
+        ];
+        // In the table path 1 - cos d is z P(z) with P a cubic in z = d^2 (an approximation, not
+        // the series) and the four products are cut to 67 bits: four operands from 1/4 to pi/4
+        // that the form with the exact 1 - cos d misses (INTEL-6-60, 2026-12-06,
+        // `intervals`).
+        let polynomial: [[u128; 4]; 4] = [
+            [
+                0xbffe_8b02_e428_b591_d7a1,
+                0xbffe_9a81_1ad5_4ad1_1f30,
+                0xbffe_9a81_1ad5_4ad1_1f30,
+                0xbffe_9a81_1ad5_4ad1_1f2f,
+            ],
+            [
+                0xbffd_9b55_b1a5_582f_81ca,
+                0xbffd_a048_6c0e_25ca_95a6,
+                0xbffd_a048_6c0e_25ca_95a7,
+                0xbffd_a048_6c0e_25ca_95a6,
+            ],
+            [
+                0x3ffe_c26d_11b9_10b2_d25a,
+                0x3ffe_f30f_8d3f_5e0f_5dcc,
+                0x3ffe_f30f_8d3f_5e0f_5dcc,
+                0x3ffe_f30f_8d3f_5e0f_5dcd,
+            ],
+            [
+                0x3ffd_c9b4_b6cd_5c46_7681,
+                0x3ffd_d4d5_0bdf_2339_f9ff,
+                0x3ffd_d4d5_0bdf_2339_f9ff,
+                0x3ffd_d4d5_0bdf_2339_fa00,
+            ],
+        ];
+        // P and the sine's Q are minimax polynomials on |d| <= 65/1024, W = 1 - cos d enters the
+        // products as RN64(z RN64(P(z))) and sin d as RN64(d - d z Q(z)): two operands the fitted
+        // cubic misses, and one whose sin d lies 0.0002 of a unit above a rounding midpoint (lane
+        // x87d, same host and day).
+        let minimax: [[u128; 4]; 3] = [
+            [
+                0x3ffe_bf8f_a884_8ed5_871f,
+                0x3ffe_edab_9999_888c_90b0,
+                0x3ffe_edab_9999_888c_90b0,
+                0x3ffe_edab_9999_888c_90b1,
+            ],
+            [
+                0xbffd_e6de_f197_6f65_75f0,
+                0xbffd_f7e7_bb38_99fd_9e04,
+                0xbffd_f7e7_bb38_99fd_9e04,
+                0xbffd_f7e7_bb38_99fd_9e03,
+            ],
+            [
+                0xbffe_a763_ce2b_75f4_2400,
+                0xbffe_c42d_c98e_cb89_ec42,
+                0xbffe_c42d_c98e_cb89_ec43,
+                0xbffe_c42d_c98e_cb89_ec42,
+            ],
+        ];
+        // Below 1/4 the two series are degree-5 minimax polynomials in z on |x| <= 65/256: two
+        // operands the series miss (same host and day).
+        let small_minimax: [[u128; 4]; 2] = [
+            [
+                0xbffc_9a7f_df07_c753_30b1,
+                0xbffc_9bae_c0c2_a8fd_2524,
+                0xbffc_9bae_c0c2_a8fd_2525,
+                0xbffc_9bae_c0c2_a8fd_2524,
+            ],
+            [
+                0xbffc_fdcb_82fe_fd16_6104,
+                0xbffd_818f_b1d9_9315_5fcf,
+                0xbffd_818f_b1d9_9315_5fd0,
+                0xbffd_818f_b1d9_9315_5fcf,
+            ],
+        ];
+        // The table path's z = d^2 is cut to 67 bits, as below 1/4: three operands from 1/4 to
+        // pi/4 where 1 - cos d = z P(z) with the exact square sits just above a rounding midpoint
+        // (INTEL-6-60, 2026-12-06, `intervals`).
+        let table_z67: [[u128; 4]; 3] = [
+            [
+                0xbffe_bf30_a71e_1e0c_1d2c,
+                0xbffe_ecfa_f1c9_bb1d_78b6,
+                0xbffe_ecfa_f1c9_bb1d_78b7,
+                0xbffe_ecfa_f1c9_bb1d_78b6,
+            ],
+            [
+                0x3ffe_9fb6_c658_0383_caab,
+                0x3ffe_b843_f3bc_f908_836e,
+                0x3ffe_b843_f3bc_f908_836e,
+                0x3ffe_b843_f3bc_f908_836f,
+            ],
+            [
+                0x3ffe_c0c5_9ca8_ac31_1848,
+                0x3ffe_efef_42a4_c3c0_4faf,
+                0x3ffe_efef_42a4_c3c0_4fae,
+                0x3ffe_efef_42a4_c3c0_4faf,
+            ],
+        ];
+        // Below 2^-68 the operand itself, exact, under RN, RD and RU (from 2^-68 up one unit less
+        // toward zero, `RC-tiny`); a pseudo-denormal comes back normalized.
+        let tiny: [[u128; 4]; 2] = [
+            [
+                0x3fba_cbb1_6921_bad1_8806,
+                0x3fba_cbb1_6921_bad1_8806,
+                0x3fba_cbb1_6921_bad1_8806,
+                0x3fba_cbb1_6921_bad1_8806,
+            ],
+            [
+                0x0000_c000_0000_0000_0001,
+                0x0001_c000_0000_0000_0001,
+                0x0001_c000_0000_0000_0001,
+                0x0001_c000_0000_0000_0001,
+            ],
+        ];
+        for [x, rn, rd, ru] in rows
+            .into_iter()
+            .chain(table)
+            .chain(corrections)
+            .chain(reduced)
+            .chain(small)
+            .chain(polynomial)
+            .chain(minimax)
+            .chain(small_minimax)
+            .chain(table_z67)
+            .chain(tiny)
+        {
+            let x = value(x);
+            let exact = [ext_tan(&x, CW_PC64_RN), ext_tan(&x, 0x173f), ext_tan(&x, 0x1b3f)];
+            assert_ne!(exact, [value(rn), value(rd), value(ru)], "{x:?}");
+            assert_eq!(intel::ext_tan(&x, CW_PC64_RN), value(rn), "{x:?}");
+            assert_eq!(intel::ext_tan(&x, 0x173f), value(rd), "{x:?}");
+            assert_eq!(intel::ext_tan(&x, 0x1b3f), value(ru), "{x:?}");
+        }
+    }
+
+    /// `FPATAN` on five operand pairs where the Intel hardware's result is not the exact rounding:
+    /// four as ATAN calls it (`FPATAN(x, 1)`) and one with another divisor, results under RN, RD
+    /// and RU read on INTEL-6-60 (`x87-atlas intervals` on random operands, 2026-12-06, lane
+    /// x87b). The Intel model (a table of atan(j/32)) returns the hardware's bits.
+    #[cfg_attr(not(target_arch = "wasm32"), test)]
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    fn intel_fpatan_returns_the_measured_intel_results() {
+        let value = |h: u128| pack_raw(h >> 79 == 1, (h >> 64) as u16 & 0x7fff, h as u64);
+        const ONE: u128 = 0x3fff_8000_0000_0000_0000;
+        // (y, x, RN, RD, RU) as 20 hex digits; the result is atan(y / x).
+        let rows: [[u128; 5]; 5] = [
+            [
+                0x3ffb_acb7_c942_0b43_91dc,
+                ONE,
+                0x3ffb_ac4f_679f_2dbe_ee23,
+                0x3ffb_ac4f_679f_2dbe_ee22,
+                0x3ffb_ac4f_679f_2dbe_ee23,
+            ],
+            [
+                0x3ffd_fc64_a0db_f6f8_b1a1,
+                ONE,
+                0x3ffd_ea7e_7148_cb69_8a7c,
+                0x3ffd_ea7e_7148_cb69_8a7c,
+                0x3ffd_ea7e_7148_cb69_8a7d,
+            ],
+            [
+                0xbffc_f3a6_3bd6_900e_7475,
+                ONE,
+                0xbffc_ef33_9105_7e67_16e0,
+                0xbffc_ef33_9105_7e67_16e1,
+                0xbffc_ef33_9105_7e67_16e0,
+            ],
+            [
+                0xbffe_e5f3_1e85_6f24_0b9e,
+                ONE,
+                0xbffe_bb5a_0613_a243_b4c8,
+                0xbffe_bb5a_0613_a243_b4c8,
+                0xbffe_bb5a_0613_a243_b4c7,
+            ],
+            [
+                0xc001_b4a6_4b20_ca40_00f8,
+                0x4002_f06c_7542_5fa0_6128,
+                0xbffd_b800_12b4_f402_778e,
+                0xbffd_b800_12b4_f402_778f,
+                0xbffd_b800_12b4_f402_778e,
+            ],
+        ];
+        // |y| > x: pi/2 less the angle of x/|y| cut to 67 bits; as ATAN calls it above 1 (a table
+        // ratio and a direct one) and with other divisors (same host and day).
+        let above: [[u128; 5]; 4] = [
+            [
+                0x3fff_c53b_1863_5da3_64b6,
+                ONE,
+                0x3ffe_fec1_21ca_e5b9_f2a2,
+                0x3ffe_fec1_21ca_e5b9_f2a2,
+                0x3ffe_fec1_21ca_e5b9_f2a3,
+            ],
+            [
+                0xc003_ad81_89ae_534a_a010,
+                ONE,
+                0xbfff_c32a_0f29_690e_4e62,
+                0xbfff_c32a_0f29_690e_4e63,
+                0xbfff_c32a_0f29_690e_4e62,
+            ],
+            [
+                0xbffd_b791_43c1_7892_d977,
+                0x3ffd_9d2e_b988_506a_f09f,
+                0xbffe_dcd8_5390_5b3b_84f0,
+                0xbffe_dcd8_5390_5b3b_84f0,
+                0xbffe_dcd8_5390_5b3b_84ef,
+            ],
+            [
+                0x400c_a21c_763a_6d1a_ecb1,
+                0x4006_c137_e780_b137_174b,
+                0x3fff_c6ad_ad8a_5ce3_a68c,
+                0x3fff_c6ad_ad8a_5ce3_a68c,
+                0x3fff_c6ad_ad8a_5ce3_a68d,
+            ],
+        ];
+        // Ratios below 3/64: the quotient cut to 67 bits, its arctangent rounded once, and below
+        // 2^-40 the cut quotient itself (exact: as ATAN calls it the operand comes back under RD and
+        // RU too, `RC-chain-atan`); same host and day.
+        let direct: [[u128; 5]; 4] = [
+            [
+                0x3fce_a0c3_cdd5_7945_f000,
+                ONE,
+                0x3fce_a0c3_cdd5_7945_f000,
+                0x3fce_a0c3_cdd5_7945_f000,
+                0x3fce_a0c3_cdd5_7945_f000,
+            ],
+            [
+                0xbfc4_ef95_9720_2264_f7bc,
+                0x3ff7_e95d_be18_c99b_9ceb,
+                0xbfcc_8369_1e89_97d8_5cd6,
+                0xbfcc_8369_1e89_97d8_5cd7,
+                0xbfcc_8369_1e89_97d8_5cd6,
+            ],
+            [
+                0x3fda_c2b9_d0a5_b24c_0165,
+                0x4000_b803_83d0_2992_fe54,
+                0x3fd9_8773_8b72_0396_503b,
+                0x3fd9_8773_8b72_0396_503b,
+                0x3fd9_8773_8b72_0396_503c,
+            ],
+            [
+                0xbfdb_ff81_19ee_9ac8_9321,
+                0x3ffd_b346_9f4f_37ff_837e,
+                0xbfdd_b66d_03c4_1826_f0b3,
+                0xbfdd_b66d_03c4_1826_f0b4,
+                0xbfdd_b66d_03c4_1826_f0b3,
+            ],
+        ];
+        // A negative divisor: pi less the cut angle for |y| <= |x|, pi/2 plus it above (same
+        // host and day).
+        let negative: [[u128; 5]; 2] = [
+            [
+                0x4010_ffd7_fef2_e17e_2b25,
+                0xc00c_ce20_1562_95c8_233f,
+                0x3fff_cf80_78ad_05e6_efad,
+                0x3fff_cf80_78ad_05e6_efad,
+                0x3fff_cf80_78ad_05e6_efae,
+            ],
+            [
+                0xbfcd_8e87_2c57_c744_086d,
+                0xbff8_d291_f7db_2874_3267,
+                0xc000_c90f_daa2_2163_57fb,
+                0xc000_c90f_daa2_2163_57fc,
+                0xc000_c90f_daa2_2163_57fb,
+            ],
+        ];
+        // The table path's arctangent of r: a degree-9 polynomial cut to 67 bits, the denominator
+        // cut to 67 bits, the sum T + cut67(atan r) rounded as an exact value (RN = RD = RU on four
+        // rows); as ATAN calls it, read on INTEL-6-60 2026-12-06 (`intervals`).
+        let polynomial: [[u128; 5]; 6] = [
+            [
+                0x3ffb_9486_969d_0b18_8000,
+                ONE,
+                0x3ffb_9444_235b_768d_85cc,
+                0x3ffb_9444_235b_768d_85cb,
+                0x3ffb_9444_235b_768d_85cc,
+            ],
+            [
+                0xbffb_b55f_69de_dc14_8800,
+                ONE,
+                0xbffb_b4e6_980b_2862_eb01,
+                0xbffb_b4e6_980b_2862_eb01,
+                0xbffb_b4e6_980b_2862_eb01,
+            ],
+            [
+                0x3ffc_a890_7eff_b2ec_f000,
+                ONE,
+                0x3ffc_a710_ef8f_7d56_a123,
+                0x3ffc_a710_ef8f_7d56_a123,
+                0x3ffc_a710_ef8f_7d56_a123,
+            ],
+            [
+                0xbffe_a3ba_951e_cafb_8800,
+                ONE,
+                0xbffe_91aa_5124_5d82_8bd8,
+                0xbffe_91aa_5124_5d82_8bd8,
+                0xbffe_91aa_5124_5d82_8bd8,
+            ],
+            [
+                0xbffd_b7ba_afa4_3f48_8000,
+                ONE,
+                0xbffd_b066_baa9_ca9e_6d02,
+                0xbffd_b066_baa9_ca9e_6d02,
+                0xbffd_b066_baa9_ca9e_6d01,
+            ],
+            [
+                0x3ffb_e0b4_2903_8d6e_6000,
+                ONE,
+                0x3ffb_dfce_fc0d_634b_a29c,
+                0x3ffb_dfce_fc0d_634b_a29c,
+                0x3ffb_dfce_fc0d_634b_a29c,
+            ],
+        ];
+        // Ratios from 1/64 to 3/64 (the direct path): q - D with z = q^2 rounded to nearest at 64 bits,
+        // D = cut67(q * cut67(z * RN64((q - atan q)/q^3))), the difference exact.
+        let direct_series: [[u128; 5]; 4] = [
+            [
+                0xbffa_9b45_1fc3_16af_6000,
+                ONE,
+                0xbffa_9b32_19c7_b872_411e,
+                0xbffa_9b32_19c7_b872_411e,
+                0xbffa_9b32_19c7_b872_411e,
+            ],
+            [
+                0x3ffa_b64c_810d_2b0a_7000,
+                ONE,
+                0x3ffa_b62d_b9fc_0918_8030,
+                0x3ffa_b62d_b9fc_0918_8030,
+                0x3ffa_b62d_b9fc_0918_8031,
+            ],
+            [
+                0x3ffa_912b_53e6_f6da_d000,
+                ONE,
+                0x3ffa_911b_c76b_e57a_d95a,
+                0x3ffa_911b_c76b_e57a_d95a,
+                0x3ffa_911b_c76b_e57a_d95b,
+            ],
+            [
+                0x3ffa_8989_58e9_a694_0000,
+                ONE,
+                0x3ffa_897c_1f98_e478_5286,
+                0x3ffa_897c_1f98_e478_5285,
+                0x3ffa_897c_1f98_e478_5286,
+            ],
+        ];
+        for [y, x, rn, rd, ru] in rows
+            .into_iter()
+            .chain(above)
+            .chain(direct)
+            .chain(negative)
+            .chain(polynomial)
+            .chain(direct_series)
+        {
+            let (y, x) = (value(y), value(x));
+            let exact = [
+                ext_fpatan(&y, &x, CW_PC64_RN),
+                ext_fpatan(&y, &x, 0x173f),
+                ext_fpatan(&y, &x, 0x1b3f),
+            ];
+            assert_ne!(exact, [value(rn), value(rd), value(ru)], "{y:?} {x:?}");
+            assert_eq!(intel::ext_fpatan(&y, &x, CW_PC64_RN), value(rn), "{y:?} {x:?}");
+            assert_eq!(intel::ext_fpatan(&y, &x, 0x173f), value(rd), "{y:?} {x:?}");
+            assert_eq!(intel::ext_fpatan(&y, &x, 0x1b3f), value(ru), "{y:?} {x:?}");
+        }
+    }
+
+    /// `F2XM1` on ten operands where the Intel hardware's result is not the exact rounding:
+    /// results under RN, RD and RU read on INTEL-6-60 (CPUID 000306c1, 2026-12-06,
+    /// `x87-atlas deep --only F2XM1 --rows`, walks 13, 20, 21, 26, 27). The Intel model (x ln 2
+    /// cut to 67 bits) returns the hardware's bits under all three.
+    #[cfg_attr(not(target_arch = "wasm32"), test)]
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    fn intel_f2xm1_returns_the_measured_intel_results() {
+        let value = |h: u128| pack_raw(h >> 79 == 1, (h >> 64) as u16 & 0x7fff, h as u64);
+        // (x, RN, RD, RU) as 20 hex digits.
+        let rows: [[u128; 4]; 10] = [
+            [
+                0x3ff3_80be_d136_0810_2e94,
+                0x3ff2_b27e_82df_1066_ea73,
+                0x3ff2_b27e_82df_1066_ea73,
+                0x3ff2_b27e_82df_1066_ea74,
+            ],
+            [
+                0x3ff3_80be_d136_0810_2e99,
+                0x3ff2_b27e_82df_1066_ea7a,
+                0x3ff2_b27e_82df_1066_ea7a,
+                0x3ff2_b27e_82df_1066_ea7b,
+            ],
+            [
+                0x3ff0_8c48_8932_2bf0_e639,
+                0x3fef_c279_ec52_a29e_324a,
+                0x3fef_c279_ec52_a29e_324a,
+                0x3fef_c279_ec52_a29e_324b,
+            ],
+            [
+                0x3ff0_8c48_8932_2bf0_e646,
+                0x3fef_c279_ec52_a29e_325c,
+                0x3fef_c279_ec52_a29e_325c,
+                0x3fef_c279_ec52_a29e_325d,
+            ],
+            [
+                0xbff3_8e73_8833_108a_03a1,
+                0xbff2_c575_f94b_0e8d_d4e2,
+                0xbff2_c575_f94b_0e8d_d4e3,
+                0xbff2_c575_f94b_0e8d_d4e2,
+            ],
+            [
+                0xbff3_8e73_8833_108a_03a6,
+                0xbff2_c575_f94b_0e8d_d4e9,
+                0xbff2_c575_f94b_0e8d_d4ea,
+                0xbff2_c575_f94b_0e8d_d4e9,
+            ],
+            [
+                0xbff0_81a1_5721_8181_4e94,
+                0xbfef_b3b4_284e_012e_5247,
+                0xbfef_b3b4_284e_012e_5248,
+                0xbfef_b3b4_284e_012e_5247,
+            ],
+            [
+                0xbff0_81a1_5721_8181_4ea1,
+                0xbfef_b3b4_284e_012e_5259,
+                0xbfef_b3b4_284e_012e_525a,
+                0xbfef_b3b4_284e_012e_5259,
+            ],
+            [
+                0xbff7_8cc5_50fe_a3ee_4418,
+                0xbff6_c2dc_0546_4036_4184,
+                0xbff6_c2dc_0546_4036_4185,
+                0xbff6_c2dc_0546_4036_4184,
+            ],
+            [
+                0xbff7_8cc5_50fe_a3ee_4420,
+                0xbff6_c2dc_0546_4036_418f,
+                0xbff6_c2dc_0546_4036_4190,
+                0xbff6_c2dc_0546_4036_418f,
+            ],
+        ];
+        for [x, rn, rd, ru] in rows {
+            let x = value(x);
+            assert_ne!(ext_f2xm1(&x, CW_PC64_RN), value(rn), "{x:?}");
+            assert_eq!(intel::ext_f2xm1(&x, CW_PC64_RN), value(rn), "{x:?}");
+            assert_eq!(intel::ext_f2xm1(&x, 0x173f), value(rd), "{x:?}");
+            assert_eq!(intel::ext_f2xm1(&x, 0x1b3f), value(ru), "{x:?}");
+        }
+        // Below 2^-68 the hardware returns x ln 2 rounded once, without the cut: two operands
+        // near -2^-80 where the cut gives one unit less in magnitude (same host and day,
+        // `x87-atlas intervals` on 400 random operands per binade from 2^-80 to 2^-16).
+        let tiny: [[u128; 4]; 2] = [
+            [
+                0xbfaf_a217_bead_dbc4_96cb,
+                0xbfae_e0b5_512c_5484_4669,
+                0xbfae_e0b5_512c_5484_4669,
+                0xbfae_e0b5_512c_5484_4668,
+            ],
+            [
+                0xbfaf_dc90_a958_7403_e430,
+                0xbfaf_98e2_5228_1529_8d54,
+                0xbfaf_98e2_5228_1529_8d54,
+                0xbfaf_98e2_5228_1529_8d53,
+            ],
+        ];
+        for [x, rn, rd, ru] in tiny {
+            let x = value(x);
+            assert_eq!(intel::ext_f2xm1(&x, CW_PC64_RN), value(rn), "{x:?}");
+            assert_eq!(intel::ext_f2xm1(&x, 0x173f), value(rd), "{x:?}");
+            assert_eq!(intel::ext_f2xm1(&x, 0x1b3f), value(ru), "{x:?}");
+        }
+        // From 2^-12 up the higher-order part is t64 * R rounded to 64 bits, t64 the cut t rounded
+        // to 64 bits with ties away: four operands near 0.14 and -0.13 where e^t - 1 of the cut t
+        // is one unit off under at least one control word (deep walks 2 and 3, same host and day);
+        // on three of them RD equals RU, so the internal value is that 64-bit result.
+        let higher: [[u128; 4]; 4] = [
+            [
+                0x3ffc_8f17_d444_fd20_71e5,
+                0x3ffb_d04b_4251_b77d_e02e,
+                0x3ffb_d04b_4251_b77d_e02d,
+                0x3ffb_d04b_4251_b77d_e02e,
+            ],
+            [
+                0x3ffc_8f17_d444_fd20_71e6,
+                0x3ffb_d04b_4251_b77d_e02f,
+                0x3ffb_d04b_4251_b77d_e02f,
+                0x3ffb_d04b_4251_b77d_e02f,
+            ],
+            [
+                0xbffc_84e8_20f4_1d8f_d15a,
+                0xbffb_b033_f927_1c46_ebd4,
+                0xbffb_b033_f927_1c46_ebd4,
+                0xbffb_b033_f927_1c46_ebd4,
+            ],
+            [
+                0xbffc_84e8_20f4_1d8f_d15e,
+                0xbffb_b033_f927_1c46_ebd9,
+                0xbffb_b033_f927_1c46_ebd9,
+                0xbffb_b033_f927_1c46_ebd9,
+            ],
+        ];
+        for [x, rn, rd, ru] in higher {
+            let x = value(x);
+            assert_eq!(intel::ext_f2xm1(&x, CW_PC64_RN), value(rn), "{x:?}");
+            assert_eq!(intel::ext_f2xm1(&x, 0x173f), value(rd), "{x:?}");
+            assert_eq!(intel::ext_f2xm1(&x, 0x1b3f), value(ru), "{x:?}");
+        }
+        // Below 1/4, R is carried at 68 bits and the product t64 * R is cut to 68 bits before
+        // it is rounded to 64: four operands where R and the product taken at 67 bits miss
+        // (holdout operands 0x87e1c001, same host, 2026-12-06).
+        let small_operand: [[u128; 4]; 4] = [
+            [
+                0x3ffc_9f11_0133_96f4_c936,
+                0x3ffb_e8d2_7f36_6253_6a5e,
+                0x3ffb_e8d2_7f36_6253_6a5e,
+                0x3ffb_e8d2_7f36_6253_6a5f,
+            ],
+            [
+                0xbffc_cd3c_d645_ddc0_4da2,
+                0xbffc_84d1_fd0b_535d_84d0,
+                0xbffc_84d1_fd0b_535d_84d1,
+                0xbffc_84d1_fd0b_535d_84d0,
+            ],
+            [
+                0x3ffb_db06_8ad3_b135_8cb3,
+                0x3ffb_9d95_ed4f_2233_212a,
+                0x3ffb_9d95_ed4f_2233_212a,
+                0x3ffb_9d95_ed4f_2233_212b,
+            ],
+            [
+                0xbffc_fc31_a14d_a882_8c75,
+                0xbffc_a0b3_644c_e66f_da8c,
+                0xbffc_a0b3_644c_e66f_da8d,
+                0xbffc_a0b3_644c_e66f_da8c,
+            ],
+        ];
+        for [x, rn, rd, ru] in small_operand {
+            let x = value(x);
+            assert_ne!(ext_f2xm1(&x, CW_PC64_RN), value(rn), "{x:?}");
+            assert_eq!(intel::ext_f2xm1(&x, CW_PC64_RN), value(rn), "{x:?}");
+            assert_eq!(intel::ext_f2xm1(&x, 0x173f), value(rd), "{x:?}");
+            assert_eq!(intel::ext_f2xm1(&x, 0x1b3f), value(ru), "{x:?}");
+        }
+        // From 1/4 to 1/2 in magnitude, the 1/64 table centred at (2j + 1)/128: four operands
+        // (j = 16 and 30 above zero, 18 and 28 below) where the exact rounding is one unit off
+        // under RN (x87-atlas intervals on 100,000 random operands of that binade, same host,
+        // 2026-12-06).
+        let table: [[u128; 4]; 4] = [
+            [
+                0x3ffd_856b_8258_0509_12c5,
+                0x3ffc_cab7_5b9e_04e9_fdbc,
+                0x3ffc_cab7_5b9e_04e9_fdbb,
+                0x3ffc_cab7_5b9e_04e9_fdbc,
+            ],
+            [
+                0x3ffd_f55e_53e2_af41_83bb,
+                0x3ffd_c9ba_f776_4422_0878,
+                0x3ffd_c9ba_f776_4422_0877,
+                0x3ffd_c9ba_f776_4422_0878,
+            ],
+            [
+                0xbffd_9636_74ec_568d_b658,
+                0xbffc_bc6e_3e7f_825d_72a8,
+                0xbffc_bc6e_3e7f_825d_72a8,
+                0xbffc_bc6e_3e7f_825d_72a7,
+            ],
+            [
+                0xbffd_e627_1134_be60_6b84,
+                0xbffd_8911_89dd_c777_1af9,
+                0xbffd_8911_89dd_c777_1af9,
+                0xbffd_8911_89dd_c777_1af8,
+            ],
+        ];
+        // From 1/2 to 1 the same form with a 1/32 table centred at (2j + 1)/64: four operands
+        // where the exact rounding is one unit off under RN (x87-atlas intervals on 100,000
+        // random operands of that binade, same host, 2026-12-06).
+        let half: [[u128; 4]; 4] = [
+            [
+                0x3ffe_8b88_c093_e6ee_db63,
+                0x3ffd_eb0c_0fb9_2886_af7e,
+                0x3ffd_eb0c_0fb9_2886_af7d,
+                0x3ffd_eb0c_0fb9_2886_af7e,
+            ],
+            [
+                0x3ffe_a9bd_5f00_5d08_e8fd,
+                0x3ffe_955b_2552_c635_6c3e,
+                0x3ffe_955b_2552_c635_6c3e,
+                0x3ffe_955b_2552_c635_6c3f,
+            ],
+            [
+                0xbffe_f042_f78b_e908_b90e,
+                0xbffd_f4da_ede6_e180_fdeb,
+                0xbffd_f4da_ede6_e180_fdec,
+                0xbffd_f4da_ede6_e180_fdeb,
+            ],
+            [
+                0xbffe_9ce5_e7a9_d3cc_b22e,
+                0xbffd_b135_811d_3773_9062,
+                0xbffd_b135_811d_3773_9063,
+                0xbffd_b135_811d_3773_9062,
+            ],
+        ];
+        // In both tables the body t64 + Q enters the product with P rounded to 64 bits (a
+        // multiplier operand) and the product is cut to 67 bits: four operands the exact body
+        // misses (holdout operands 0x87e1b001 and 0x87e1b002, same host, 2026-12-06).
+        let operand: [[u128; 4]; 4] = [
+            [
+                0x3ffd_ddb7_7d9d_af01_24f5,
+                0x3ffd_b33d_26f7_12c4_d43f,
+                0x3ffd_b33d_26f7_12c4_d43e,
+                0x3ffd_b33d_26f7_12c4_d43f,
+            ],
+            [
+                0xbffd_9fd8_226e_cbed_0868,
+                0xbffc_c741_4dec_b108_3a11,
+                0xbffc_c741_4dec_b108_3a12,
+                0xbffc_c741_4dec_b108_3a11,
+            ],
+            [
+                0x3ffe_aed1_e3d9_4385_a8e9,
+                0x3ffe_9af8_629c_b7c3_843d,
+                0x3ffe_9af8_629c_b7c3_843d,
+                0x3ffe_9af8_629c_b7c3_843e,
+            ],
+            [
+                0xbffe_bb77_47b1_3637_aae1,
+                0xbffd_cbcd_72fe_3fec_fcf2,
+                0xbffd_cbcd_72fe_3fec_fcf2,
+                0xbffd_cbcd_72fe_3fec_fcf1,
+            ],
+        ];
+        // P is 1 + T rounded to 64 bits, not 2^(s c) rounded: the three entries where the two
+        // differ (j = 31 of the 1/32 table, both signs; j = 30 of the 1/64 table above zero)
+        // (holdout operands 0x87e1e001, same host, 2026-12-07).
+        let p_from_t: [[u128; 4]; 3] = [
+            [
+                0x3ffe_fdf0_f44b_a1e9_9c0e,
+                0x3ffe_fd27_6462_b956_9fcc,
+                0x3ffe_fd27_6462_b956_9fcc,
+                0x3ffe_fd27_6462_b956_9fcd,
+            ],
+            [
+                0xbffe_f9e5_eaa2_88c6_7f37,
+                0xbffd_fbbc_409f_37e5_a4a6,
+                0xbffd_fbbc_409f_37e5_a4a7,
+                0xbffd_fbbc_409f_37e5_a4a6,
+            ],
+            [
+                0x3ffd_f6b2_a5d2_1bbc_f24e,
+                0x3ffd_cb04_18db_a1c0_65e8,
+                0x3ffd_cb04_18db_a1c0_65e7,
+                0x3ffd_cb04_18db_a1c0_65e8,
+            ],
+        ];
+        for [x, rn, rd, ru] in table.into_iter().chain(half).chain(operand).chain(p_from_t) {
+            let x = value(x);
+            assert_ne!(ext_f2xm1(&x, CW_PC64_RN), value(rn), "{x:?}");
+            assert_eq!(intel::ext_f2xm1(&x, CW_PC64_RN), value(rn), "{x:?}");
+            assert_eq!(intel::ext_f2xm1(&x, 0x173f), value(rd), "{x:?}");
+            assert_eq!(intel::ext_f2xm1(&x, 0x1b3f), value(ru), "{x:?}");
+        }
+        // The exact values stay: zeros keep their sign.
+        assert_eq!(intel::ext_f2xm1(&zero(true), CW_PC64_RN), zero(true));
+    }
+
+    /// `F2XM1` on operands where the AMD hardware's result is not the exact rounding, plus the
+    /// carry-doubling edge near `0x8ae3_cc7c_6d35_2aa3` and the `-1` / `+1` endpoints: results
+    /// under RN, RD and RU read on AuthenticAMD family 23 model 1 (CPUID 00800f12,
+    /// microcode 0x1000065, 2026-12-06, `x87-atlas canary --listed` and `intervals`). The AMD
+    /// model (68-bit rational `[7/6]` approximation of `tanh(x ln 2 / 2)`) returns
+    /// the hardware's bits under all three.
+    #[cfg_attr(not(target_arch = "wasm32"), test)]
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    fn amd_f2xm1_returns_the_measured_amd_results() {
+        let value = |h: u128| pack_raw(h >> 79 == 1, (h >> 64) as u16 & 0x7fff, h as u64);
+        // Eight canary operands where AMD hardware differs from the exact rounding: (x, RN, RD, RU).
+        let rows: [[u128; 4]; 8] = [
+            [
+                0x3fe0_a44e_e9fe_2327_1f51,
+                0x3fdf_e3c7_949e_e945_55e6,
+                0x3fdf_e3c7_949e_e945_55e6,
+                0x3fdf_e3c7_949e_e945_55e7,
+            ],
+            [
+                0x3fe7_af5c_9b59_da4b_eba3,
+                0x3fe6_f31a_5e96_317b_a35a,
+                0x3fe6_f31a_5e96_317b_a359,
+                0x3fe6_f31a_5e96_317b_a35a,
+            ],
+            [
+                0xbff9_8f0c_ca2b_7f20_04cf,
+                0xbff8_c51d_30eb_3073_c0fa,
+                0xbff8_c51d_30eb_3073_c0fb,
+                0xbff8_c51d_30eb_3073_c0fa,
+            ],
+            [
+                0xbffd_9579_40b0_2a84_785d,
+                0xbffc_bb98_1c2f_319a_0e54,
+                0xbffc_bb98_1c2f_319a_0e54,
+                0xbffc_bb98_1c2f_319a_0e53,
+            ],
+            [
+                0x3ff2_91b0_52b4_1177_2a9d,
+                0x3ff1_c9fa_2c0f_251e_4271,
+                0x3ff1_c9fa_2c0f_251e_4270,
+                0x3ff1_c9fa_2c0f_251e_4271,
+            ],
+            [
+                0xbff5_953d_5628_66cb_67c0,
+                0xbff4_cece_f2af_9617_a9ce,
+                0xbff4_cece_f2af_9617_a9ce,
+                0xbff4_cece_f2af_9617_a9cd,
+            ],
+            [
+                0x3ffd_c505_65a4_869d_0c55,
+                0x3ffd_9c82_bc01_595c_0034,
+                0x3ffd_9c82_bc01_595c_0034,
+                0x3ffd_9c82_bc01_595c_0035,
+            ],
+            [
+                0xbfb9_a541_b8a0_f5f6_138d,
+                0xbfb8_e518_2ec8_c659_b5d4,
+                0xbfb8_e518_2ec8_c659_b5d5,
+                0xbfb8_e518_2ec8_c659_b5d4,
+            ],
+        ];
+        for [x, rn, rd, ru] in rows {
+            let x = value(x);
+            assert_ne!(ext_f2xm1(&x, CW_PC64_RN), value(rn), "{x:?}");
+            assert_eq!(amd::ext_f2xm1(&x, CW_PC64_RN), value(rn), "{x:?}");
+            assert_eq!(amd::ext_f2xm1(&x, 0x173f), value(rd), "{x:?}");
+            assert_eq!(amd::ext_f2xm1(&x, 0x1b3f), value(ru), "{x:?}");
+        }
+        // Carry-doubling edge of `x * P0` in 68 bits at 2^-25, tiny x near -2^-80, cross-vendor
+        // witness `log2(e)/2`, ±1.0, and inputs from the EXP and signed pow2 maps.
+        let edges: [[u128; 4]; 19] = [
+            [
+                0x3ffe_b32b_7b0a_22d8_6412,
+                0x3ffe_9fd6_dab1_7933_0b65,
+                0x3ffe_9fd6_dab1_7933_0b64,
+                0x3ffe_9fd6_dab1_7933_0b65,
+            ],
+            [
+                0x3ffc_ef6f_87db_fb55_8c6b,
+                0x3ffc_b42b_a203_2aaf_da59,
+                0x3ffc_b42b_a203_2aaf_da58,
+                0x3ffc_b42b_a203_2aaf_da59,
+            ],
+            [
+                0x3ffd_c588_60e4_0772_c396,
+                0x3ffd_9cf9_515d_4bbb_b211,
+                0x3ffd_9cf9_515d_4bbb_b211,
+                0x3ffd_9cf9_515d_4bbb_b212,
+            ],
+            [
+                0xbffd_abb5_06d7_0e00_7b43,
+                0xbffc_d465_0a26_7457_fd40,
+                0xbffc_d465_0a26_7457_fd41,
+                0xbffc_d465_0a26_7457_fd40,
+            ],
+            [
+                0x3fe6_8ae3_cc7c_6d35_2aa2,
+                0x3fe5_c08a_cdcc_37f0_c479,
+                0x3fe5_c08a_cdcc_37f0_c478,
+                0x3fe5_c08a_cdcc_37f0_c479,
+            ],
+            [
+                0x3fe6_8ae3_cc7c_6d35_2aa3,
+                0x3fe5_c08a_cdcc_37f0_c47a,
+                0x3fe5_c08a_cdcc_37f0_c47a,
+                0x3fe5_c08a_cdcc_37f0_c47b,
+            ],
+            [
+                0xbfaf_a217_bead_dbc4_96cb,
+                0xbfae_e0b5_512c_5484_4669,
+                0xbfae_e0b5_512c_5484_4669,
+                0xbfae_e0b5_512c_5484_4668,
+            ],
+            [
+                0x3ffe_b8aa_3b29_5c17_f0bc,
+                0x3ffe_a612_98e1_e069_bc97,
+                0x3ffe_a612_98e1_e069_bc97,
+                0x3ffe_a612_98e1_e069_bc98,
+            ],
+            [
+                0x3fff_8000_0000_0000_0000,
+                0x3fff_8000_0000_0000_0000,
+                0x3ffe_ffff_ffff_ffff_ffff,
+                0x3fff_8000_0000_0000_0000,
+            ],
+            [
+                0xbfff_8000_0000_0000_0000,
+                0xbffe_8000_0000_0000_0000,
+                0xbffe_8000_0000_0000_0000,
+                0xbffe_8000_0000_0000_0000,
+            ],
+            [
+                0x3ffd_cf30_6a98_6eee_cc52,
+                0x3ffd_a5c6_d6c3_abc0_7be6,
+                0x3ffd_a5c6_d6c3_abc0_7be5,
+                0x3ffd_a5c6_d6c3_abc0_7be6,
+            ],
+            [
+                0xbffd_85e9_2e50_12cf_28d0,
+                0xbffc_a9c8_f8b3_d713_a6c0,
+                0xbffc_a9c8_f8b3_d713_a6c0,
+                0xbffc_a9c8_f8b3_d713_a6bf,
+            ],
+            [
+                0x3ffc_e100_0e80_7473_050b,
+                0x3ffc_a876_1a5b_54b9_39d1,
+                0x3ffc_a876_1a5b_54b9_39d0,
+                0x3ffc_a876_1a5b_54b9_39d1,
+            ],
+            [
+                0x3ffb_d88f_9d36_0ff1_6555,
+                0x3ffb_9bbf_258f_aa6e_60f5,
+                0x3ffb_9bbf_258f_aa6e_60f5,
+                0x3ffb_9bbf_258f_aa6e_60f6,
+            ],
+            [
+                0xbffc_ab16_5249_fae4_2111,
+                0xbffb_dff5_6ec8_2b11_a206,
+                0xbffb_dff5_6ec8_2b11_a206,
+                0xbffb_dff5_6ec8_2b11_a205,
+            ],
+            [
+                0x3ffd_95fd_b99c_c028_97a2,
+                0x3ffc_e68c_29b8_ad71_cf79,
+                0x3ffc_e68c_29b8_ad71_cf79,
+                0x3ffc_e68c_29b8_ad71_cf7a,
+            ],
+            [
+                0xbffd_ac83_02f9_9dd9_4dd7,
+                0xbffc_d547_3e3c_bb3f_5eb2,
+                0xbffc_d547_3e3c_bb3f_5eb2,
+                0xbffc_d547_3e3c_bb3f_5eb1,
+            ],
+            [
+                0x3ffc_be4a_eb62_4bb3_e3cf,
+                0x3ffc_8cc5_cc67_a1b6_52d8,
+                0x3ffc_8cc5_cc67_a1b6_52d8,
+                0x3ffc_8cc5_cc67_a1b6_52d9,
+            ],
+            [
+                0xbffd_f300_6c2b_c053_a9d3,
+                0xbffd_8f88_b914_4fd1_11fa,
+                0xbffd_8f88_b914_4fd1_11fb,
+                0xbffd_8f88_b914_4fd1_11fa,
+            ],
+        ];
+        for [x, rn, rd, ru] in edges {
+            let x = value(x);
+            assert_eq!(amd::ext_f2xm1(&x, CW_PC64_RN), value(rn), "{x:?}");
+            assert_eq!(amd::ext_f2xm1(&x, 0x173f), value(rd), "{x:?}");
+            assert_eq!(amd::ext_f2xm1(&x, 0x1b3f), value(ru), "{x:?}");
+        }
+        assert_eq!(amd::ext_f2xm1(&zero(true), CW_PC64_RN), zero(true));
+    }
+
+    /// The exact tangent reduces by pi/2 from 1 in magnitude: tangents of operands up to 2^63 and
+    /// near a multiple of pi/2, against an independent evaluation (Python integers, pi from
+    /// Machin's formula at 700 bits;, 2026-12-06: 5,000 operands, the 64-bit floor
+    /// equal on all, tails within 9 units).
+    #[cfg_attr(not(target_arch = "wasm32"), test)]
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    fn exact_tan_reduces_large_operands() {
+        let value = |h: u128| pack_raw(h >> 79 == 1, (h >> 64) as u16 & 0x7fff, h as u64);
+        // (x, negative, exponent, floor)
+        let rows: [(u128, bool, i32, u64); 4] = [
+            (0xc02c_89c4_28d8_89eb_3061, true, 3, 0x9d55_0c5c_e227_f1bc),
+            (0xc03d_deae_71b3_b517_da60, false, 0, 0x8833_da93_cef1_96d1),
+            (0x4013_f4f9_f8af_50a4_b220, false, 0, 0x8ed3_1c86_9d46_0b90),
+            (0x4013_b9dc_4de7_5ca0_5fbb, false, -47, 0xb27d_8588_a7cc_bba8),
+        ];
+        for (x, neg, exp, floor) in rows {
+            let e = exact_tan(&value(x)).unwrap();
+            assert_eq!((e.neg, e.exp, e.floor), (neg, exp, floor), "{x:x}");
+        }
+    }
+
+    /// The exported exact values against values computed independently at 90 decimal
+    /// digits (Python `decimal`), and rounded once they are the software x87's answers.
+    #[cfg_attr(not(target_arch = "wasm32"), test)]
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    fn exact_values_carry_their_tail_bits() {
+        let half = ext_from_f64(0.5);
+        let three = ext_from_f64(3.0);
+        let one = ext_one();
+        // (value, sign, exponent, floor, tail) with the tail cut toward zero.
+        let cases = [
+            (
+                exact_fyl2x(&one, &three),
+                false,
+                0,
+                0xcae0_0d1c_fdeb_43cf,
+                0xd005_8905_0345_d6e8,
+            ),
+            (
+                exact_f2xm1(&half),
+                false,
+                -2,
+                0xd413_cccf_e779_9211,
+                0x65f6_26cd_d52a_fa7c,
+            ),
+            (
+                exact_f2xm1(&ext_chs(&half, CW_PC64_RN)),
+                true,
+                -2,
+                0x95f6_1998_0c43_36f7,
+                0x4d04_ec99_156a_82c1,
+            ),
+            (
+                exact_fpatan(&one, &one),
+                false,
+                -1,
+                0xc90f_daa2_2168_c234,
+                0xc4c6_628b_80dc_1cd1,
+            ),
+            (
+                exact_tan(&half),
+                false,
+                -1,
+                0x8bda_7adf_9a3a_5218,
+                0xbcb2_403c_4122_2664,
+            ),
+        ];
+        for (k, (value, neg, exp, floor, tail)) in cases.into_iter().enumerate() {
+            let v = value.unwrap();
+            assert_eq!(
+                (v.neg, v.exp, v.floor, v.exact),
+                (neg, exp, floor, false),
+                "case {k}"
+            );
+            assert!(
+                v.tail.abs_diff(tail) < EXACT128_TAIL_ERROR,
+                "case {k}: {v:?}"
+            );
+        }
+        // An integer logarithm is exact: 3 * log2(8) = 9.
+        let nine = exact_fyl2x(&three, &ext_from_f64(8.0)).unwrap();
+        assert!(nine.exact && nine.round(0x1b3f) == ext_from_f64(9.0));
+        assert_eq!(exact_fyl2x(&three, &one), None);
+        assert_eq!(exact_f2xm1(&zero(false)), None);
+        // Rounded once, the export is the software x87's answer under each rounding control.
+        let x = ext_div(&one, &ext_from_f64(7.0), CW_PC64_RN);
+        for cw in [0x133f, 0x173f, 0x1b3f, 0x1f3f] {
+            assert_eq!(exact_f2xm1(&x).unwrap().round(cw), ext_f2xm1(&x, cw));
+            assert_eq!(
+                exact_fyl2x(&x, &three).unwrap().round(cw),
+                ext_fyl2x(&x, &three, cw)
+            );
+            assert_eq!(
+                exact_fyl2xp1(&x, &x).unwrap().round(cw),
+                ext_fyl2xp1(&x, &x, cw)
+            );
+            assert_eq!(
+                exact_fpatan(&x, &three).unwrap().round(cw),
+                ext_fpatan(&x, &three, cw)
+            );
+            assert_eq!(exact_tan(&x).unwrap().round(cw), ext_tan(&x, cw));
+            assert_eq!(exact_sin(&x).unwrap().round(cw), ext_sin(&x, cw));
+            assert_eq!(exact_cos(&x).unwrap().round(cw), ext_cos(&x, cw));
+        }
+    }
+
+    /// The 128-bit constants against independent series: ln 2 = sum 1/(k 2^k), pi by Machin's
+    /// formula, sqrt 2 by squaring.
+    #[cfg_attr(not(target_arch = "wasm32"), test)]
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    fn constants_match_their_series() {
+        let mut ln2 = BIG_ZERO;
+        for k in 1..200u64 {
+            ln2 = ln2.add(Big::from_u64(1).scale2(-(k as i32)).div_small(k));
+        }
+        assert!(
+            (ln2.m as i128 - LN2_M as i128).abs() <= 256 && ln2.e == -1,
+            "{ln2:?}"
+        );
+        let atan_inv = |n: u64| {
+            let x = Big::from_u64(1).div_small(n);
+            let mut sum = x;
+            let mut power = x;
+            let mut j = 3u64;
+            let mut negative = true;
+            loop {
+                power = power.div_small(n * n);
+                let term = power.div_small(j);
+                if negligible(&term, &sum) {
+                    break sum;
+                }
+                sum = if negative {
+                    sum.sub(term)
+                } else {
+                    sum.add(term)
+                };
+                negative = !negative;
+                j += 2;
+            }
+        };
+        let pi = atan_inv(5).scale2(4).sub(atan_inv(239).scale2(2));
+        assert!(
+            (pi.m as i128 - PI_M as i128).abs() <= 256 && pi.e == 1,
+            "{pi:?}"
+        );
+        let two = Big {
+            neg: false,
+            e: 0,
+            m: SQRT2_M,
+        }
+        .mul(Big {
+            neg: false,
+            e: 0,
+            m: SQRT2_M,
+        });
+        assert!(
+            two.e == 0 && two.m >= u128::MAX - 8 || two.e == 1 && two.m <= (1 << 127) + 8,
+            "{two:?}"
+        );
+        // The software series against these constants.
+        let ln2_series = big_ln(Big::from_u64(2));
+        assert!((ln2_series.m as i128 - LN2_M as i128).abs() <= 64);
+        let pi_atan = big_atan_unit(Big::from_u64(1)).scale2(2);
+        assert!(
+            (pi_atan.m as i128 - PI_M as i128).abs() <= 64,
+            "{pi_atan:?}"
+        );
+    }
+
+    #[cfg_attr(not(target_arch = "wasm32"), test)]
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    fn loads_and_stores_round_trip_every_binary64_class() {
+        for bits in [
+            0u64,
+            1 << 63,
+            1,
+            0x000f_ffff_ffff_ffff,
+            0x0010_0000_0000_0000,
+            0x3ff0_0000_0000_0000,
+            0x7fef_ffff_ffff_ffff,
+            0x7ff0_0000_0000_0000,
+            0xfff0_0000_0000_0000,
+            0x4009_21fb_5444_2d18,
+        ] {
+            let x = f64::from_bits(bits);
+            assert_eq!(
+                ext_to_f64(&ext_from_f64(x), CW_PC64_RN).to_bits(),
+                bits,
+                "{bits:016x}"
+            );
+        }
+        assert!(ext_to_f64(&ext_from_f64(f64::NAN), CW_PC64_RN).is_nan());
+        assert_eq!(ext_bits(&ext_one()), 0x3fff_8000_0000_0000_0000);
+    }
+}

@@ -5,6 +5,7 @@ mod markdown;
 mod reference;
 mod site;
 mod util;
+mod x87;
 
 use std::path::PathBuf;
 
