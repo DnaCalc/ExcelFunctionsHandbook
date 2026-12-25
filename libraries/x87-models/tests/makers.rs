@@ -88,13 +88,9 @@ fn special_numbers_as_amd() {
 #[test]
 fn special_numbers_as_intel() {
     let missed = misses(include_str!("answers/intel-6-207.tsv"), Model::Intel);
-    // Known: an Intel processor's logarithm of a power of 2 below 1 is short of the whole number
-    // by one unit in its 67th bit. The model takes the whole number.
-    let (halves, others): (Vec<_>, Vec<_>) = missed.into_iter().partition(|line| {
-        let x = hex(line.split('\t').nth(2).unwrap());
-        line.starts_with("FYL2X") && x.sign_exponent() < 0x3fff && x.significand().is_power_of_two()
-    });
-    assert_eq!((halves.len(), others.len()), (653, 20), "{others:#?}");
+    // The tangent at pi/2, pi and from 2^62 on, and the angle of points close to the negative x axis.
+    assert_eq!(missed.len(), 20, "{missed:#?}");
+    assert!(missed.iter().all(|line| line.starts_with("FPTAN") || line.starts_with("FPATAN")), "{missed:#?}");
 }
 
 #[test]
