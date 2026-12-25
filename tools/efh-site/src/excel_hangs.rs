@@ -34,14 +34,12 @@ pub fn load(repo: &Path) -> Result<Vec<Value>, String> {
 }
 
 /// A case's heading. No answer to a program doesn't show a hang: Excel may be waiting at a message box. Typing the
-/// formula into a plain Excel shows it, and for a slow one so does an answer that took seconds.
+/// formula into a plain Excel shows it.
 fn outcome(case: &Value) -> &str {
-    let shown = |by: &dyn Fn(&Value) -> bool| case["readings"].as_array().into_iter().flatten().any(by);
-    let typed = |reading: &Value| s(&reading["how"]).contains("plain Excel") && reading["outcome"] != "answered";
-    let measured = |reading: &Value| reading["seconds"].as_f64().is_some_and(|seconds| seconds > 5.0);
+    let shown = case["readings"].as_array().into_iter().flatten()
+        .any(|reading| s(&reading["how"]).contains("plain Excel") && reading["outcome"] == "no-answer");
     match s(&case["outcome"]) {
-        "no-answer" if !shown(&typed) => "program-only",
-        "slow" if !shown(&measured) => "program-only",
+        "no-answer" if !shown => "program-only",
         own => own,
     }
 }
@@ -204,7 +202,9 @@ mod tests {
         assert!(of_function(&cases, "UNIQUE", "functions/UNIQUE.html").contains("Crashed Excel in some of our runs."));
         assert!(of_function(&cases, "GAMMA.DIST", "functions/GAMMA.DIST.html").contains("Can keep Excel busy"));
         assert!(of_function(&cases, "RANDARRAY", "functions/RANDARRAY.html").contains("Can look like a hang."));
-        assert!(of_function(&cases, "VDB", "functions/VDB.html").contains("our test setup may be the cause"));
+        let asked = json!({"id": "a", "functions": ["VDB"], "outcome": "no-answer", "status": "repeated",
+            "readings": [{"how": "service", "outcome": "no-answer"}]});
+        assert!(of_function(&[asked], "VDB", "functions/VDB.html").contains("our test setup may be the cause"));
         assert!(of_function(&cases, "HYPGEOM.DIST", "functions/HYPGEOM.DIST.html").contains("Can take Excel very long."));
         assert!(of_function(&cases, "SUM", "functions/SUM.html").is_empty());
     }

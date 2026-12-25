@@ -2,7 +2,7 @@
  "schema": "efh.excel-hangs/v1",
  "source": {
   "repository": "DnaCalc",
-  "commit": "213a97787c6e99a7ff1264a7d31de3dd990da92a",
+  "commit": "07dd297c82fb1db8f6eadf033cf0dff6da6bbc0c",
   "path": "crates/calc-func/excel-hangs.json"
  },
  "cases": [
@@ -234,7 +234,7 @@
       "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
       "system": "Microsoft Windows 11 Pro 10.0.26300"
      },
-     "note": "one core busy, no message box, and the window did not respond",
+     "note": "one core busy and no message, and the window did not respond; Esc did not stop it. Typed twice, with the cells read from a workbook that a program wrote",
      "outcome": "no-answer"
     }
    ]
@@ -422,6 +422,18 @@
       "system": "Microsoft Windows 11 Pro 10.0.26300"
      },
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "limit_seconds": 60,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "note": "one core busy and no message; Esc did not stop it. The cells come from a workbook that a program wrote",
+     "outcome": "no-answer"
     }
    ]
   },
@@ -542,6 +554,18 @@
       "system": "Microsoft Windows 11 Pro 10.0.26300"
      },
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "limit_seconds": 60,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "note": "one core busy and no message; Esc did not stop it",
+     "outcome": "no-answer"
     }
    ]
   },
@@ -617,6 +641,18 @@
       "system": "Microsoft Windows 11 Pro 10.0.26300"
      },
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "limit_seconds": 60,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "note": "one core busy and no message; Esc did not stop it",
+     "outcome": "no-answer"
     }
    ]
   },
@@ -652,6 +688,18 @@
       "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
       "system": "Microsoft Windows 11 Pro 10.0.26300"
      },
+     "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "limit_seconds": 60,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "note": "one core busy and no message; Esc did not stop it",
      "outcome": "no-answer"
     }
    ]
@@ -941,6 +989,18 @@
       "system": "Microsoft Windows 11 Pro 10.0.26300"
      },
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "limit_seconds": 60,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "note": "one core busy and no message; Esc did not stop it",
+     "outcome": "no-answer"
     }
    ]
   },
@@ -959,7 +1019,7 @@
     "bounds up to 1E+300"
    ],
    "avoid": "Take RANDARRAY(rows,columns) from 0 to 1 and scale it yourself.",
-   "likely_cause": "Excel gives up at once and leaves the cell marked as not calculated, and our service waited for the mark to go away. Why Excel gives up here is not known; perhaps it cannot find a number between the two.",
+   "likely_cause": "Excel gives up at once with a message that it ran out of resources, and leaves the cell marked as not calculated. A program that waits for the mark or behind the message sees no answer. Why Excel gives up here is not known; perhaps it cannot find a number between the two.",
    "readings": [
     {
      "date": "2026-12-20",
@@ -985,6 +1045,17 @@
       "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
       "system": "Microsoft Windows 11 Pro 10.0.26300"
      },
+     "outcome": "not-calculated"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "note": "Excel shows a message at once: \"Excel ran out of resources while attempting to calculate one or more formulas. As a result, these formulas cannot be evaluated.\" A message came in 4 of 4 runs; its text was read in one",
      "outcome": "not-calculated"
     }
    ]
@@ -1067,6 +1138,18 @@
       "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
       "system": "Microsoft Windows 11 Pro 10.0.26300"
      },
+     "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "limit_seconds": 60,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "note": "one core busy and no message; Esc did not stop it",
      "outcome": "no-answer"
     }
    ]
@@ -1223,7 +1306,7 @@
     "arrays of a few million cells"
    ],
    "avoid": "Work with the rows that hold data, not with whole columns or sheets.",
-   "likely_cause": "The time and memory for the cells. How much of each has not been measured.",
+   "likely_cause": "The time and memory for the cells. SEQUENCE(10000,10000) was there in less than a minute and took at least 4.9 GB of memory. The larger ones have not been measured.",
    "readings": [
     {
      "date": "2026-11-25",
@@ -1232,6 +1315,18 @@
      "limit_seconds": 5,
      "note": "the update of Excel is not on record; SEQUENCE and EXPAND from 100 million to 17 billion cells",
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "note": "the array was there when the sheet was read, less than a minute after Enter; the time was not measured. Excel was at 4.9 GB of memory after 6 seconds. The first cell shows 1",
+     "outcome": "answered",
+     "value": "0x3ff0000000000000"
     }
    ]
   }
