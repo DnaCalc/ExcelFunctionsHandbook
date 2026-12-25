@@ -20,7 +20,7 @@ The Esc key, which stops an ordinary long calculation, had no effect on [GAMMA.D
 Something in our own setup could cause such a failure, so we say what each reading rests on.
 
 - **The computer.** Every reading so far comes from one Windows PC with an AMD Ryzen 7 4800H processor, one installation of Microsoft 365 Excel (version 16.0, 64-bit) and South African English settings. No case has been repeated on another machine.
-- **Our programs.** Most questions were put to Excel by a program: our service or, since 25 December 2026, a new Excel for each question. We typed nine of the cases into a plain Excel, in safe mode and without add-ins. PIVOTBY and REGEXREPLACE ended it each time, SORTBY in most runs, UNIQUE never. RANDARRAY came back at once. GAMMA.DIST, POISSON.DIST, BETA.DIST and FORECAST.ETS gave it no answer in five minutes.
+- **Our programs.** Most questions were put to Excel by a program: our service or, since 25 December 2026, a new Excel for each question. We typed eight of the cases into a plain Excel, in safe mode and without add-ins. PIVOTBY and REGEXREPLACE ended it each time, SORTBY in most runs, UNIQUE not so far. GAMMA.DIST, POISSON.DIST, BETA.DIST and FORECAST.ETS gave it no answer in five minutes, or in one minute when FORECAST.ETS was typed again on the newest version.
 - **Load on the machine.** A busy PC can make a quick formula look stuck. Four of the first five hangs that our fuzzer reported were of this kind. A case is now asked again alone, and an easy question must be answered quickly before and after it.
 - **A message box.** Excel can stop at a box such as "Excel ran out of resources while attempting to calculate one or more formulas". A program that waits for an answer then sees the same as in a hang, but Excel is idle. Two of our finds turned out to be this and are not listed. So a case that got no answer only when a program asked stands [under its own heading](#program-only) until we have typed it into a plain Excel.
 - **Our waiting.** Our service once waited for a cell that Excel had already given up on, and called that a hang. See [the array that is not calculated](#not-calculated), and the cases of RANDARRAY and MINVERSE beside it.
@@ -29,7 +29,7 @@ Something in our own setup could cause such a failure, so we say what each readi
 
 *Repeated* below means that Excel failed on the case each time it was asked alone, or on several questions of the same pattern. *Preliminary* means that we have seen it only once or in passing, or that a plain Excel answered it, or that it was quick when asked again. Our setup may still be the cause.
 
-"No answer" always means no answer within the time we waited. For the cases asked on build 20729 that was five minutes. In a plain Excel a processor core was busy all that time. Most of these are probably loops that never end, but only a longer wait or a reason in the arithmetic can show that. Likely causes are our inference from which inputs fail and which don't. We have not looked inside Excel.
+"No answer" always means no answer within the time we waited. For the cases asked on build 20729 that was five minutes. In a plain Excel a processor core was busy all the time we waited. Most of these are probably loops that never end, but only a longer wait or a reason in the arithmetic can show that. Likely causes are our inference from which inputs fail and which don't. We have not looked inside Excel.
 
 ## Across versions
 
