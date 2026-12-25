@@ -48,14 +48,14 @@ if (x87_f2xm1(&x, X87_AMD, X87_NEAREST, &result) == X87_OK) { /* ... */ }
 
 **AMD: no known difference on ordinary numbers.** After each model was fixed it was compared with an AMD processor on new numbers: 75,497,472 comparisons each for F2XM1, FPATAN and FPTAN and 12,582,912 for FYL2X, without a difference.
 
-**Intel: very close.** Results that differ from an Intel processor (family 6, model 207), of 4,000,000 on each line: a million numbers, each rounded four ways.
+**Intel: no known difference for FYL2X on ordinary numbers, very close for the other three.** Results that differ from an Intel processor (family 6, model 207), of 4,000,000 on each line: a million numbers, each rounded four ways.
 
 <!-- counts -->
 | Instruction and numbers | Intel model | AMD model | Correctly rounded value |
 |---|---:|---:|---:|
 | F2XM1, 2^-20 to 1 | 2,438 | 365,199 | 377,968 |
-| FYL2X, any size | 192 | 251,419 | 251,890 |
-| FYL2X, 7/8 to 9/8 | 183,367 | 698,936 | 671,876 |
+| FYL2X, any size | 0 | 251,419 | 251,890 |
+| FYL2X, 7/8 to 9/8 | 0 | 698,936 | 671,876 |
 | FPATAN, all quadrants | 29 | 68,189 | 109,581 |
 | FPTAN, 2^-20 to pi/4 | 7 | 209,454 | 191,052 |
 | FPTAN, 1 to 2^40 | 28 | 222,306 | 3,752,539 |
@@ -65,9 +65,9 @@ if (x87_f2xm1(&x, X87_AMD, X87_NEAREST, &result) == X87_OK) { /* ... */ }
 
 | | Intel model | AMD model |
 |---|---:|---:|
-| Special numbers that differ from the maker's processor | 673 | 0 |
+| Special numbers that differ from the maker's processor | 20 | 0 |
 
-Of the 673, 653 have one cause. For a power of 2 below 1, Intel's FYL2X takes a logarithm that is short of the whole number by one unit in its 67th bit, and the model takes the whole number. The answers are in [tests/answers](tests/answers), the AMD ones from two processors of family 23, and `cargo test` compares with them. `cargo run --release --example special` asks your own processor.
+The 20 are 12 results of FPTAN and 8 of FPATAN. The answers are in [tests/answers](tests/answers), the AMD ones from two processors of family 23, and `cargo test` compares with them. `cargo run --release --example special` asks your own processor.
 
 In the table before it, every one of the Intel model's misses was one ULP of the 80 bits. Work to remove them goes on. Run it on your own computer, in about half a minute:
 

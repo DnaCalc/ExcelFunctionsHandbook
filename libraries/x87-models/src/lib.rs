@@ -18,8 +18,8 @@
 //! # How close the models are
 //!
 //! * [`Model::Amd`]: no known difference from the processors we compared with, on ordinary numbers.
-//! * [`Model::Intel`]: very close. About 1 result in 1,600 of `F2XM1` differs, about 1 in 22 of
-//!   `FYL2X` where its number is from 7/8 to 9/8, and fewer than 1 in 20,000 elsewhere. Every
+//! * [`Model::Intel`]: no known difference for `FYL2X` on ordinary numbers. The others are very
+//!   close: about 1 result in 1,600 of `F2XM1` differs, and fewer than 1 in 100,000 of the rest. Every
 //!   difference we have seen is one ULP (unit in the last place) of the 80 bits.
 //! * [`Model::Rounded`]: no processor's answer. It is the mathematical value rounded once, to
 //!   compare the others with.
@@ -106,7 +106,7 @@ impl fmt::Debug for F80 {
 /// Whose answer to give.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Model {
-    /// As Intel's processors answer: very close, not in every last bit.
+    /// As Intel's processors answer: very close, and `FYL2X` without a known difference.
     Intel,
     /// As AMD's processors answer: no known difference on ordinary numbers.
     Amd,
