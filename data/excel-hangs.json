@@ -2,7 +2,7 @@
  "schema": "efh.excel-hangs/v1",
  "source": {
   "repository": "DnaCalc",
-  "commit": "acc1cecbbd707ee285bc574a25b1523d19cff808",
+  "commit": "2aa07226008adcd8892a52b3544ecc0c80f49f8f",
   "path": "crates/calc-func/excel-hangs.json"
  },
  "cases": [
@@ -43,6 +43,28 @@
      "how": "a program of our own, without the service",
      "note": "Excel ended in two runs of two, after giving right answers",
      "outcome": "excel-ended"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "answered",
+     "note": "two runs of 80 calculations each"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a program of our own, without the service",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "excel-ended",
+     "note": "Excel ended in three runs of three, after right answers. A run of a simpler formula on the same cells also lost its Excel, without a record from Windows, so the cause may not be UNIQUE alone"
     }
    ]
   },
@@ -81,6 +103,28 @@
      "how": "a program of our own, without the service",
      "note": "Excel ended in four runs of four, while two simpler formulas on the same cells never failed",
      "outcome": "excel-ended"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "excel-ended",
+     "note": "in three runs of four, each time after right answers"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a program of our own, without the service",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "excel-ended",
+     "note": "Excel ended in five runs of five, while simpler formulas on the same cells never failed"
     }
    ]
   },
@@ -169,6 +213,29 @@
      "limit_seconds": 300,
      "note": "one core busy, and the window did not respond",
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "limit_seconds": 300,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "answered",
+     "value": "error:Num",
+     "note": "#NUM! at once. The same day a program got no answer in 300 s; what made the difference is not known"
     }
    ]
   },
@@ -218,9 +285,32 @@
      "date": "2026-12-24",
      "excel": "16.0.20625.20232",
      "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "limit_seconds": 300,
      "note": "one core busy; the window still answered, but the Esc key had no effect",
-     "outcome": "no-answer",
-     "limit_seconds": 300
+     "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "limit_seconds": 300,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "limit_seconds": 300,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "note": "one core busy",
+     "outcome": "no-answer"
     }
    ]
   },
@@ -233,7 +323,7 @@
    ],
    "outcome": "no-answer",
    "status": "repeated",
-   "formula": "=POISSON.DIST(230,-9007199254740992,TRUE)",
+   "formula": "=POISSON.DIST(230,-2^53,TRUE)",
    "pattern": "The cumulative form with a negative mean and either x above 1,000 or a mean below -1,000. Excel does not check the sign of the mean first.",
    "answers_nearby": [
     "POISSON.DIST(0.1,-0.125,TRUE) is 1.133, at once",
@@ -257,6 +347,31 @@
      "limit_seconds": 300,
      "note": "one core busy",
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "note": "asked with the mean written as -9007199254740992. Excel reads 15 digits of a number, so this is -9007199254740990 and not -2^53",
+     "outcome": "answered",
+     "seconds": 0.0092617,
+     "value": "error:Num"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "limit_seconds": 300,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "note": "one core busy, and the window stopped responding after Esc",
+     "outcome": "no-answer"
     }
    ]
   },
@@ -275,7 +390,7 @@
     "C1": "0x0d50000000000000",
     "D1": "0xc03e000000000000"
    },
-   "pattern": "The cumulative form with x of 1E+307 or more. Met in two Excel versions, a month apart.",
+   "pattern": "The cumulative form with x of 1E+307 or more. Met in three Excel versions.",
    "answers_nearby": [
     "x of 1E+300 and 1E+305 with means from 0.5 to 1.1, at once",
     "x of 1E+306 with a mean of 2: #NUM! at once"
@@ -295,6 +410,17 @@
      "how": "service, alone",
      "limit_seconds": 20,
      "note": "the call shown, twice: x is the largest number and D1 is -30, which counts as TRUE",
+     "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "limit_seconds": 300,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
      "outcome": "no-answer"
     }
    ]
@@ -348,6 +474,29 @@
      "limit_seconds": 300,
      "note": "one core busy",
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "limit_seconds": 300,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "limit_seconds": 300,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "note": "one core busy",
+     "outcome": "no-answer"
     }
    ]
   },
@@ -382,6 +531,17 @@
      "limit_seconds": 20,
      "note": "142 of 804 questions with a huge second shape stayed without an answer; the two overflow tests above tell all 142 from the others",
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "limit_seconds": 300,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "no-answer"
     }
    ]
   },
@@ -391,7 +551,7 @@
    "functions": [
     "PERMUT"
    ],
-   "outcome": "no-answer",
+   "outcome": "slow",
    "status": "repeated",
    "formula": "=PERMUT(1444003735.07,1030961454.54)",
    "pattern": "number_chosen of hundreds of millions or more.",
@@ -399,7 +559,7 @@
     "PERMUT(100000,10000) is #NUM! in 0.2 s"
    ],
    "avoid": "The answer is #NUM! long before: PERMUT passes the largest number after a few hundred factors. Use GAMMALN(n+1)-GAMMALN(n-k+1) for its logarithm.",
-   "likely_cause": "One multiplication for each of a billion factors, going on after the product has passed the largest number. If so, it does end, after some minutes.",
+   "likely_cause": "One multiplication for each of a billion factors, going on after the product has passed the largest number. It gave nothing in 120 s on 11 December and #NUM! in 6.2 s on 25 December, on a newer Excel. We do not know whether Excel changed or something disturbed the first run.",
    "readings": [
     {
      "date": "2026-12-11",
@@ -407,6 +567,18 @@
      "how": "service, alone",
      "limit_seconds": 120,
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "answered",
+     "seconds": 6.2433446,
+     "value": "error:Num"
     }
    ]
   },
@@ -434,6 +606,17 @@
      "limit_seconds": 120,
      "note": "this call and VDB(0.000296,1E-135,1.2E+240,1.2E-11,1.2E+23)",
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "limit_seconds": 300,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "no-answer"
     }
    ]
   },
@@ -459,6 +642,17 @@
      "how": "service, alone",
      "limit_seconds": 120,
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "limit_seconds": 300,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "no-answer"
     }
    ]
   },
@@ -469,14 +663,14 @@
     "HYPGEOM.DIST"
    ],
    "outcome": "slow",
-   "status": "preliminary",
+   "status": "repeated",
    "formula": "=HYPGEOM.DIST(500000000,1000000001,1000000001,2000000000,TRUE)",
    "pattern": "The cumulative form with a population of two billion and 500 million successes.",
    "answers_nearby": [
     "ordinary populations"
    ],
    "avoid": "For populations this large BINOM.DIST or NORM.DIST gives the same answer to many digits.",
-   "likely_cause": "Probably one term for each of 500 million successes, which would end after some minutes. Not measured.",
+   "likely_cause": "Probably one term for each of 500 million successes. The formula shown took 32 s.",
    "readings": [
     {
      "date": "2026-12-22",
@@ -485,6 +679,18 @@
      "limit_seconds": 20,
      "note": "twice",
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "answered",
+     "seconds": 31.695875,
+     "value": "0x3fdfffb52b1cf476"
     }
    ]
   },
@@ -494,10 +700,10 @@
    "functions": [
     "MUNIT"
    ],
-   "outcome": "slow",
-   "status": "repeated",
+   "outcome": "quick-when-repeated",
+   "status": "preliminary",
    "formula": "=ROWS(MUNIT(2000))",
-   "pattern": "The time grows with the square of the size: 1.35 s for 1000, 3.75 s for 1500 and more than 5 s for 1750. The larger sizes take gigabytes of memory.",
+   "pattern": "In early December the time grew with the square of the size: 1.35 s for 1000, 3.75 s for 1500 and more than 5 s for 1750. On 25 December, on a newer Excel, 2000 took 0.3 s. We do not know whether Excel changed or something slowed the first runs.",
    "answers_nearby": [
     "MUNIT(1000) in 1.35 s",
     "sizes past 1048576 are given up at once, see not-calculated"
@@ -512,6 +718,18 @@
      "limit_seconds": 5,
      "note": "1750, 2000 and, for one value, 8000",
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "answered",
+     "seconds": 0.3241117,
+     "value": "0x409f400000000000"
     }
    ]
   },
@@ -521,14 +739,15 @@
    "functions": [
     "MINVERSE"
    ],
-   "outcome": "slow",
-   "status": "preliminary",
+   "outcome": "not-a-hang",
+   "status": "repeated",
    "formula": "=MINVERSE(1:1048576)",
    "pattern": "The inverse of a whole sheet, 17 billion cells. The formula also lies in its own argument, as it was asked.",
    "answers_nearby": [
     "ordinary matrices"
    ],
    "avoid": "Name the cells of the matrix.",
+   "likely_cause": "Excel gives up at once and leaves the cell marked as not calculated, as with an array too large to make. Our service waited for the mark to go away.",
    "readings": [
     {
      "date": "2026-12-22",
@@ -537,6 +756,16 @@
      "limit_seconds": 20,
      "note": "twice",
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "not-calculated"
     }
    ]
   },
@@ -563,6 +792,16 @@
      "excel": "16.0.20625",
      "how": "session host",
      "note": "about 2 ms",
+     "outcome": "not-calculated"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
      "outcome": "not-calculated"
     }
    ]
@@ -603,6 +842,17 @@
      "how": "typing it into a plain Excel, in safe mode without add-ins",
      "note": "ended 11.5 s after Enter with the same fault raised in an Office library; Excel started itself again and ended in the same place 16 s later",
      "outcome": "excel-ended"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "excel-ended",
+     "note": "two runs of two, with the same fault raised in an Office library"
     }
    ]
   },
@@ -634,6 +884,17 @@
      "how": "typing it into a plain Excel, in safe mode without add-ins",
      "note": "ended within 6 s with the same integer division by zero",
      "outcome": "excel-ended"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "excel-ended",
+     "note": "two runs of two, with the same integer division by zero"
     }
    ]
   },
@@ -644,15 +905,15 @@
     "FORECAST.ETS",
     "FORECAST.ETS.CONFINT"
    ],
-   "outcome": "slow",
+   "outcome": "no-answer",
    "status": "repeated",
    "formula": "=FORECAST.ETS(2958465,{3;1;4;1;5;9},{45000;45031;45061;45092;45122;45153},1,1,1)",
-   "pattern": "A target thousands of years past the end of a timeline of months. Targets from 2958465 (31 December 9999) to 3500000 all ran past the limit, and so did a target cell that holds a result past the largest number, such as =ROUND(8E+307*2,-308).",
+   "pattern": "A target thousands of years past the end of a timeline of months. Targets from 2958465 (31 December 9999) to 3500000 all ran past the limit, the first of them past 300 s, and so did a target cell that holds a result past the largest number, such as =ROUND(8E+307*2,-308).",
    "answers_nearby": [
     "targets a few years ahead, at once"
    ],
    "avoid": "Forecast only as far ahead as the history allows, and guard the target cell against a mistyped date.",
-   "likely_cause": "One step for every month up to the target, about 95,000 of them for the year 9999. How long that takes has not been measured; for a target near 1E+308 it would not end.",
+   "likely_cause": "Excel seems to step month by month up to the target. That alone doesn't explain it: the year 9999 is only about 95,000 months away, too few for five minutes.",
    "readings": [
     {
      "date": "2026-12-19",
@@ -669,6 +930,17 @@
      "limit_seconds": 20,
      "note": "the timeline shown, with targets past the largest number",
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "limit_seconds": 300,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "no-answer"
     }
    ]
   },
@@ -678,8 +950,8 @@
    "functions": [
     "RANDARRAY"
    ],
-   "outcome": "no-answer",
-   "status": "preliminary",
+   "outcome": "not-a-hang",
+   "status": "repeated",
    "formula": "=RANDARRAY(4,1,0,2^-1000)",
    "pattern": "Decimal random numbers with min and max closer together than about 1E-301, for example 0 and 2^-1000, or 0 and the smallest number a formula can calculate.",
    "answers_nearby": [
@@ -687,7 +959,7 @@
     "bounds up to 1E+300"
    ],
    "avoid": "Take RANDARRAY(rows,columns) from 0 to 1 and scale it yourself.",
-   "likely_cause": "Perhaps it draws again until a number falls between the two, which never happens. The limit between ranges that answer and ranges that do not has not been measured.",
+   "likely_cause": "Excel gives up at once and leaves the cell marked as not calculated, and our service waited for the mark to go away. Why Excel gives up here is not known; perhaps it cannot find a number between the two.",
    "readings": [
     {
      "date": "2026-12-20",
@@ -709,9 +981,19 @@
      "date": "2026-12-24",
      "excel": "16.0.20625.20232",
      "how": "typing it into a plain Excel, in safe mode without add-ins",
+     "note": "one run; what the cell showed is not on record",
      "outcome": "answered",
-     "seconds": 0.3,
-     "note": "one run"
+     "seconds": 0.3
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "not-calculated"
     }
    ]
   },
@@ -722,7 +1004,7 @@
     "AMORLINC",
     "AMORDEGRC"
    ],
-   "outcome": "no-answer",
+   "outcome": "slow",
    "status": "repeated",
    "formula": "=AMORLINC(1E+25,40000,40000,9E+24,2^32,1E-20,0)",
    "pattern": "A period of 2^32 or more with a rate near 0. Also with periods of 2E+19 and 1E+20.",
@@ -730,7 +1012,7 @@
     "ordinary periods and rates"
    ],
    "avoid": "As for AMORDEGRC.",
-   "likely_cause": "One step for each period.",
+   "likely_cause": "One step for each period: 2^32 of them took 63 s. By that measure 2E+19 periods would take thousands of years.",
    "readings": [
     {
      "date": "2026-12-16",
@@ -746,6 +1028,18 @@
      "limit_seconds": 20,
      "note": "two formulas",
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "answered",
+     "seconds": 62.54768,
+     "value": "0x40f86a0000000000"
     }
    ]
   },
@@ -771,6 +1065,17 @@
      "limit_seconds": 20,
      "note": "twice; also (6.87E+307,8.5E+307,0.2026,TRUE)",
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "limit_seconds": 300,
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "no-answer"
     }
    ]
   },
@@ -780,15 +1085,15 @@
    "functions": [
     "BESSELJ"
    ],
-   "outcome": "slow",
-   "status": "repeated",
+   "outcome": "quick-when-repeated",
+   "status": "preliminary",
    "formula": "=BESSELJ(0.1,10000000)",
-   "pattern": "An order n of 10 million. x can be small, ordinary or as near to 0 as a number gets. Asked again and again over two weeks with the same outcome.",
+   "pattern": "An order n of 10 million. In early December no answer came in 5 s, for x small, ordinary or as near to 0 as a number gets. On 25 December, on a newer Excel, the formula shown took 0.4 s. We do not know whether Excel changed or something slowed the first runs.",
    "answers_nearby": [
     "ordinary orders"
    ],
    "avoid": "The value is 0 for any ordinary x and such an order. Test n first.",
-   "likely_cause": "One step for each order up to n. Where the time passes a few seconds, and whether it ends, has not been measured.",
+   "likely_cause": "One step for each order up to n.",
    "readings": [
     {
      "date": "2026-12-01",
@@ -804,6 +1109,18 @@
      "limit_seconds": 5,
      "note": "x of 2 and of 1E-300",
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "answered",
+     "seconds": 0.4074136,
+     "value": "0x0000000000000000"
     }
    ]
   },
@@ -822,7 +1139,7 @@
     "ordinary counts"
    ],
    "avoid": "The answer is #NUM! long before: the result passes the largest number. Use GAMMALN(n+1)-GAMMALN(k+1)-GAMMALN(n-k+1) for its logarithm.",
-   "likely_cause": "One multiplication for each number chosen, as with PERMUT. If so, it does end.",
+   "likely_cause": "One multiplication for each number chosen, as with PERMUT. The formula shown took 17 s.",
    "readings": [
     {
      "date": "2026-11-22",
@@ -839,6 +1156,18 @@
      "limit_seconds": 20,
      "note": "eight COMBIN and COMBINA questions",
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "answered",
+     "seconds": 16.8624058,
+     "value": "error:Num"
     }
    ]
   },
@@ -856,7 +1185,7 @@
     "ordinary bonds"
    ],
    "avoid": "Check the dates: a date typed without its separators, such as 1514125, is a day in the year 6045.",
-   "likely_cause": "The yield is searched for, and each trial adds up every coupon.",
+   "likely_cause": "The yield is searched for, and each trial adds up every coupon. The formula shown took 5.7 s when it was asked last.",
    "readings": [
     {
      "date": "2026-12-15",
@@ -872,6 +1201,18 @@
      "how": "service, alone",
      "limit_seconds": 20,
      "outcome": "no-answer"
+    },
+    {
+     "date": "2026-12-25",
+     "excel": "16.0.20729.20116",
+     "how": "a new Excel for the question, through automation, on a hidden desktop",
+     "machine": {
+      "processor": "AMD Ryzen 7 4800H with Radeon Graphics",
+      "system": "Microsoft Windows 11 Pro 10.0.26300"
+     },
+     "outcome": "answered",
+     "seconds": 5.6551438,
+     "value": "0xbf479230a31b4e6e"
     }
    ]
   },

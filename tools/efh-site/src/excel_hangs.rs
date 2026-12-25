@@ -9,11 +9,12 @@ pub const SOURCE: &str = "content/excel-hangs/EXCEL-HANGS.md";
 pub const TITLE: &str = "Formulas that hang or crash Excel";
 
 /// What happens, as a heading, an entry of the table and the words of a function page.
-const OUTCOMES: [(&str, &str, &str, &str); 5] = [
+const OUTCOMES: [(&str, &str, &str, &str); 6] = [
     ("excel-ended", "Excel crashes", "Crash", "Can crash Excel."),
     ("no-answer", "Excel gives no answer", "No answer", "Can keep Excel busy without an answer."),
     ("slow", "Excel takes very long", "Very slow", "Can take Excel very long."),
-    ("service-only", "Only our service got no answer so far", "No answer to our service", "Gave our service no answer in time."),
+    ("program-only", "A program got no answer", "No answer to a program", "Gave our programs no answer in time."),
+    ("quick-when-repeated", "Quick when asked again", "Quick later", "Once took Excel long, but was quick when asked again."),
     ("not-a-hang", "It only looks like a hang", "Not a hang", "Can look like a hang."),
 ];
 
@@ -32,12 +33,15 @@ pub fn load(repo: &Path) -> Result<Vec<Value>, String> {
     Ok(cases)
 }
 
-/// A case's heading. Our service's time limit alone doesn't show a hang: Excel may be waiting at a message box.
+/// A case's heading. No answer to a program doesn't show a hang: Excel may be waiting at a message box. Typing the
+/// formula into a plain Excel shows it, and for a slow one so does an answer that took seconds.
 fn outcome(case: &Value) -> &str {
-    let failed_in_plain_excel = case["readings"].as_array().into_iter().flatten()
-        .any(|reading| s(&reading["how"]).contains("plain Excel") && reading["outcome"] != "answered");
+    let shown = |by: &dyn Fn(&Value) -> bool| case["readings"].as_array().into_iter().flatten().any(by);
+    let typed = |reading: &Value| s(&reading["how"]).contains("plain Excel") && reading["outcome"] != "answered";
+    let measured = |reading: &Value| reading["seconds"].as_f64().is_some_and(|seconds| seconds > 5.0);
     match s(&case["outcome"]) {
-        "no-answer" | "slow" if !failed_in_plain_excel => "service-only",
+        "no-answer" if !shown(&typed) => "program-only",
+        "slow" if !shown(&measured) => "program-only",
         own => own,
     }
 }
@@ -81,7 +85,10 @@ fn cells(case: &Value) -> String {
 fn reading(reading: &Value) -> String {
     let what = match (s(&reading["outcome"]), reading["limit_seconds"].as_f64()) {
         ("answered", _) if reading["seconds"].is_null() => "answered".to_owned(),
-        ("answered", _) => format!("answered in {} s", reading["seconds"]),
+        ("answered", _) => {
+            let seconds = reading["seconds"].as_f64().unwrap_or_default();
+            if seconds < 0.1 { "answered at once".to_owned() } else { format!("answered in {} s", (seconds * 10.0).round() / 10.0) }
+        }
         ("excel-ended", _) => "Excel ended".to_owned(),
         ("not-calculated", _) => "given up, not calculated".to_owned(),
         (_, Some(limit)) => format!("no answer in {limit} s"),
@@ -164,8 +171,8 @@ pub fn of_function(cases: &[Value], name: &str, dest: &str) -> String {
         let words = OUTCOMES.iter().find(|(kind, ..)| outcome(case) == *kind).map_or("", |outcome| outcome.3);
         // A plain Excel, or a second asking, has not shown these to fail.
         let words = if case["outcome"] == "excel-ended" && case["status"] != "repeated" { "Crashed Excel in some of our runs." } else { words };
-        let sure = if outcome(case) == "service-only" {
-            " No plain Excel has shown it, so our test setup may be the cause."
+        let sure = if outcome(case) == "program-only" {
+            " We have not typed it into a plain Excel yet, so our test setup may be the cause."
         } else if status(case) == "Repeated" { "" } else { " Seen only once or in passing, or not confirmed in a plain Excel, so our test setup may be the cause." };
         format!(
             "<section class=\"note\"><h3>{words}</h3><p>{} {}{sure} <a href=\"{}#{}\">The full record</a></p></section>",
@@ -196,7 +203,9 @@ mod tests {
         assert!(of_function(&cases, "PIVOTBY", "functions/PIVOTBY.html").contains("Can crash Excel."));
         assert!(of_function(&cases, "UNIQUE", "functions/UNIQUE.html").contains("Crashed Excel in some of our runs."));
         assert!(of_function(&cases, "GAMMA.DIST", "functions/GAMMA.DIST.html").contains("Can keep Excel busy"));
-        assert!(of_function(&cases, "RANDARRAY", "functions/RANDARRAY.html").contains("our test setup may be the cause"));
+        assert!(of_function(&cases, "RANDARRAY", "functions/RANDARRAY.html").contains("Can look like a hang."));
+        assert!(of_function(&cases, "VDB", "functions/VDB.html").contains("our test setup may be the cause"));
+        assert!(of_function(&cases, "HYPGEOM.DIST", "functions/HYPGEOM.DIST.html").contains("Can take Excel very long."));
         assert!(of_function(&cases, "SUM", "functions/SUM.html").is_empty());
     }
 
