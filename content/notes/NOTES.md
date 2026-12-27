@@ -4024,7 +4024,7 @@ Evidence:
 
 *Quirk; measured; recorded 2026-11-22.*
 
-In Excel 16.0.20527, FIELDVALUE(value, field_name) returns #FIELD! (ERROR.TYPE 11) whenever
+In Excel 16.0.20527, FIELDVALUE(value, field_name) returns #FIELD! (ERROR.TYPE 13) whenever
 value is not a linked Stock/Geography data type—including numbers, text, logicals, blank cells,
 and even worksheet errors such as NA() or 1/0—while returning an error passed in field_name
 instead (=FIELDVALUE(1/0, NA()) -> #N/A, ERROR.TYPE 7). Arrays lift in dynamic-array formulas
@@ -4044,7 +4044,7 @@ Evidence:
 
 - DnaCalc `crates/calc-func/src/catalogue/host_facts.rs`, fieldvalue at `39c98c7193` — #FIELD! on non-linked values, field_name error precedence
 - DnaCalc `crates/calc-func/witness-status.tsv`, FIELDVALUE at `39c98c7193` — 40/40 full-bank rows matched
-- DnaCalc `crates/calc-func/tests/captures/catalogue/sections/dcb1l_language.capture.json`, sheet dcb1l_language row 1 column 4 at `39c98c7193` — ERROR.TYPE 11 = #FIELD! (readings)
+- DnaCalc `crates/calc-func/tests/captures/catalogue/sections/dcb1l_language.capture.json`, sheet dcb1l_language row 1 column 4 at `39c98c7193` — ERROR.TYPE 13 = #FIELD! (readings)
 - DnaCalc `crates/calc-func/tests/captures/catalogue/sections/dcb1l_language.capture.json`, sheet dcb1l_language row 6 column 4 at `39c98c7193` — ERROR.TYPE 7 = #N/A (readings)
 - CalcFunc-Evidence `readings/excel-20527/admit2-answers-fieldvalue-special.json`, admit2-special-FIELDVALUE-0003 at `4ef2c244d7` (readings)
 
