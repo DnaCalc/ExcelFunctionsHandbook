@@ -620,15 +620,14 @@ pub fn summary_page(
     }
     h += "</tbody></table></div>";
     h += &format!(
-        "<details class=\"method\"><summary>How the comparison works, in detail</summary><p>{RECONCILIATION}.</p><p>The answer bank and workbook corpus are the main sources of recorded Excel answers. Some host-dependent functions also cite separate tests or traces on their pages. The answer bank holds {} rows, of which {} match; the workbook corpus holds {} formula cells, of which {} match. Every mismatch, refusal and answer that could not be compared stays a failure in those totals; on a function's own page, answers that could not be compared are named apart. A row or cell belongs to one function, the outermost call of its formula, and an operator is credited with formulas whose first operator it is, so a difference counted there can come from elsewhere in the formula. The two sources may overlap, so a function's count is the number of recorded answers compared, not the number of distinct calls.</p><p>A number matches only when all 64 bits of its binary64 value agree. The answer-bank counts were measured at revision <code>{}</code> and committed in DnaCalc; {} The corpus was run again at <code>{}</code> for this page; per-function results use that run. These statements cover the recorded inputs, Excel builds and platforms and nothing else. No Handbook test suite is published yet.</p><p class=\"small\">{}</p></details>",
+        "<details class=\"method\"><summary>How the comparison works, in detail</summary><p>{RECONCILIATION}.</p><p>The answer bank and workbook corpus are the main sources of recorded Excel answers. Some host-dependent functions also cite separate tests or traces on their pages. The answer bank holds {} rows, of which {} match; the workbook corpus holds {} formula cells, of which {} match. Every mismatch, refusal and answer that could not be compared stays a failure in those totals; on a function's own page, answers that could not be compared are named apart. A row or cell belongs to one function, the outermost call of its formula, and an operator is credited with formulas whose first operator it is, so a difference counted there can come from elsewhere in the formula. The two sources may overlap, so a function's count is the number of recorded answers compared, not the number of distinct calls.</p><p>A number matches only when all 64 bits of its binary64 value agree. The answer-bank counts were measured at revision <code>{}</code> and committed in DnaCalc; {} The corpus was run again at <code>{}</code> for this page; per-function results use that run. These statements cover the recorded inputs, Excel builds and platforms and nothing else. No Handbook test suite is published yet.</p></details>",
         fmt_count(&bank["rows"]),
         fmt_count(&bank["matched"]),
         fmt_count(&corpus["formula_cells"]),
         fmt_count(&corpus["matched"]),
         esc(&s(&calc.pin["measured_application_revision"])[..12]),
         if calc.pin["calc_func_unchanged_since_report"] == true { "<code>calc-func</code> has not changed since that measurement." } else { "<code>calc-func</code> has changed since that measurement, so the code shown may be newer than the counts." },
-        calc.short(),
-        esc(s(&calc.pin["rule"]))
+        calc.short()
     );
     if let Some(stragglers) = calc.state["stragglers"].as_array() {
         if !stragglers.is_empty() {

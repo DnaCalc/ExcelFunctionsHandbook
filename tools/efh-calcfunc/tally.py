@@ -1,8 +1,7 @@
 """Per-function tally of one `cargo xtask corpus --oracle --no-capture` run.
 
-Follows the labelling of DnaCalc-Research racer/corpus_cases.py (formula_label, classify) so its
-failure counts reconcile with docs/generated/problem-functions.json, and adds what that report
-leaves out: the matched cells, so each function has a denominator.
+Labels a formula as DnaCalc-Research racer/corpus_cases.py does (formula_label, classify), and
+counts the matched cells too, so each function has a denominator.
 """
 import json, re, struct, math, sys
 from collections import Counter

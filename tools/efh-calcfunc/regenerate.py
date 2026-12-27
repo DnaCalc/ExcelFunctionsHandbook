@@ -678,7 +678,6 @@ def main():
     formula_roots = {name: spec["code"] for name, spec in SERIES["entries"].items() if spec.get("code")}
     code = extract_code(index, root, dump, formula_index, formula_roots)
 
-    problems = json.loads(show(root, pin, "docs/generated/problem-functions.json"))
     bank = read_bank(root, pin)
     tally_path = OUT / "corpus-tally.json"
     if args.corpus_run:
@@ -689,19 +688,10 @@ def main():
     counted = json.loads(tally_path.read_text())
     if counted["commit"] != pin:
         raise SystemExit("the corpus tally names another commit; run with --corpus-run")
-    failing = {r["function"]: r for r in problems["functions"]}
     corpus_rows = charge_at_fault(counted, root, pin)
     host_records = host_evidence(root, pin)
     known = read_known(root, pin)
-    for name, row in failing.items():
-        c = corpus_rows.get(name, {})
-        if (row["corpus"]["larger_numeric"], row["corpus"]["last_bit"], row["corpus"]["other_mismatch"]) != \
-                (c.get("larger_numeric", 0), c.get("last_bit", 0), c.get("other_mismatch", 0)):
-            # The problem list is generated at some earlier corpus run; the tally was counted at
-            # this pin from the run named on the command line, and is the count of record.
-            print(f"note: problem-functions.json lists corpus mismatches for {name} that differ from the corpus run at the pin; using the corpus run", file=sys.stderr)
-    # The detailed report can predate witness-status.tsv. Preserve a measured breakdown
-    # keyed by the exact status content instead of estimating categories from old counts.
+    # The measured breakdown is keyed by the exact status content.
     breakdown_path = OUT / "bank-breakdown.json"
     status_hash = hashlib.sha256(show(root, pin, "crates/calc-func/witness-status.tsv").encode()).hexdigest()
     if args.bank_trace:
@@ -710,7 +700,7 @@ def main():
     elif breakdown_path.exists() and json.loads(breakdown_path.read_text()).get("status_sha256") == status_hash:
         measured_detail = json.loads(breakdown_path.read_text())["functions"]
     else:
-        measured_detail = None
+        raise SystemExit("the breakdown of the bank's differences is of another status table; supply --bank-trace")
     stragglers = []
     prior_state = OUT / "state.json"
     if not args.stragglers and prior_state.exists():
@@ -729,22 +719,17 @@ def main():
             raise SystemExit("straggler list does not cover the functions above 256 ULP")
     measured_bank = {}
     for name, row in bank.items():
-        detail = failing.get(name, {"bank": {}})["bank"]
-        merged = {k: detail.get(k, 0) for k in ("larger_numeric", "last_bit", "other_mismatch", "refused", "unread")}
         rows, matched = int(row["rows"]), int(row["matched"])
-        if measured_detail is not None:
-            detail = measured_detail.get(name, {})
-            merged = {k: detail.get(k, 0) for k in ("larger_numeric", "last_bit", "other_mismatch", "refused", "excluded")}
-            merged["unread"] = rows - detail.get("trace_rows", 0)
-            # The judge leaves some excluded rows out of its trace (four of POISSON.DIST); the table counts them.
-            if merged["excluded"] + merged["unread"] == int(row.get("excluded", 0)):
-                merged["excluded"], merged["unread"] = merged["excluded"] + merged["unread"], 0
-            if merged["excluded"] != int(row.get("excluded", 0)):
-                raise SystemExit(f"excluded rows do not reconcile for {name}")
-            if merged["unread"] < 0 or detail.get("matched", 0) != matched:
-                raise SystemExit(f"trace counts do not match status for {name}")
-        if measured_detail is None and rows - matched != sum(merged.values()):
-            raise SystemExit(f"bank details for {name} differ from status; supply --bank-trace")
+        detail = measured_detail.get(name, {})
+        merged = {k: detail.get(k, 0) for k in ("larger_numeric", "last_bit", "other_mismatch", "refused", "excluded")}
+        merged["unread"] = rows - detail.get("trace_rows", 0)
+        # The judge leaves some excluded rows out of its trace (four of POISSON.DIST); the table counts them.
+        if merged["excluded"] + merged["unread"] == int(row.get("excluded", 0)):
+            merged["excluded"], merged["unread"] = merged["excluded"] + merged["unread"], 0
+        if merged["excluded"] != int(row.get("excluded", 0)):
+            raise SystemExit(f"excluded rows do not reconcile for {name}")
+        if merged["unread"] < 0 or detail.get("matched", 0) != matched:
+            raise SystemExit(f"trace counts do not match status for {name}")
         if rows - matched != sum(merged.values()):
             raise SystemExit(f"bank counts do not reconcile for {name}")
         ulp = 0 if row["worst_ulp"] == "-" else int(row["worst_ulp"])
@@ -881,7 +866,6 @@ def main():
     fragments = code.pop("fragments")
     github = lambda key: f"{GITHUB}/blob/{pin}/{fragments[key]['file']}#L{fragments[key]['start_line']}-L{fragments[key]['end_line']}"
     write_json(OUT / "variants.json", environment_variants(dumper, state, code, fragments, github, pin))
-    report_commit = git(root, "log", "-1", "--format=%H", pin, "--", "docs/generated/problem-functions.json")
     # Processor-dependent functions are judged on their reference machine, perhaps at a later commit.
     status_revisions = Counter(row["calc_func_commit"] for row in bank.values())
     main_revision = status_revisions.most_common(1)[0][0]
@@ -905,11 +889,10 @@ def main():
     write_json(pin_path, dict(
         repository=GITHUB, commit=pin, commit_date=git(root, "show", "-s", "--format=%cs", pin),
         measured_application_revision=measured_revision,
-        report_commit=report_commit, calc_func_unchanged_since_report=unchanged,
-        answer_bank=bank_summary, corpus=corpus_summary, rule=problems["rule"],
+        calc_func_unchanged_since_report=unchanged,
+        answer_bank=bank_summary, corpus=corpus_summary,
         sources={p: hashlib.sha256(show(root, pin, p).encode("utf8")).hexdigest()
-                 for p in ("docs/generated/problem-functions.json", "docs/generated/numeric-fingerprints.json",
-                           "crates/calc-func/witness-status.tsv", "crates/calc-func/witness-differences.tsv",
+                 for p in ("crates/calc-func/differences.tsv", "crates/calc-func/witness-status.tsv", "crates/calc-func/witness-differences.tsv",
                            "crates/calc-fml/src/eval/builtins.rs")},
     ))
     print(json.dumps(dict(counts=dict(counts), entries=len(rows), catalogue=len(dump), declared=len(declared),
