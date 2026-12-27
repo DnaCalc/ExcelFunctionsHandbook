@@ -34,8 +34,7 @@
     },
     "AGGREGATE": {
       "cells": 15,
-      "matched": 10,
-      "pending": 5
+      "matched": 15
     },
     "AMORDEGRC": {
       "cells": 46,
@@ -459,8 +458,7 @@
     },
     "DAVERAGE": {
       "cells": 4,
-      "matched": 3,
-      "pending": 1
+      "matched": 4
     },
     "DAY": {
       "cells": 269,
@@ -484,8 +482,7 @@
     },
     "DCOUNT": {
       "cells": 4,
-      "matched": 3,
-      "pending": 1
+      "matched": 4
     },
     "DCOUNTA": {
       "cells": 3,
@@ -533,13 +530,11 @@
     },
     "DMAX": {
       "cells": 4,
-      "matched": 3,
-      "pending": 1
+      "matched": 4
     },
     "DMIN": {
       "cells": 4,
-      "matched": 3,
-      "pending": 1
+      "matched": 4
     },
     "DOLLAR": {
       "cells": 12,
@@ -555,8 +550,7 @@
     },
     "DPRODUCT": {
       "cells": 4,
-      "matched": 3,
-      "pending": 1
+      "matched": 4
     },
     "DROP": {
       "cells": 26,
@@ -572,8 +566,7 @@
     },
     "DSUM": {
       "cells": 4,
-      "matched": 3,
-      "pending": 1
+      "matched": 4
     },
     "DURATION": {
       "cells": 6,
@@ -625,7 +618,8 @@
     },
     "ERROR.TYPE": {
       "cells": 49,
-      "matched": 49
+      "matched": 47,
+      "larger_numeric": 2
     },
     "EUROCONVERT": {
       "cells": 128,
@@ -773,8 +767,7 @@
     },
     "Formula without function": {
       "cells": 2658,
-      "matched": 2649,
-      "pending": 9
+      "matched": 2658
     },
     "GAMMA": {
       "cells": 3,
@@ -994,8 +987,7 @@
     },
     "INDIRECT": {
       "cells": 180,
-      "matched": 178,
-      "pending": 2
+      "matched": 180
     },
     "INFO": {
       "cells": 21,
@@ -1091,18 +1083,15 @@
     },
     "Infix &": {
       "cells": 481,
-      "pending": 1,
-      "matched": 480
+      "matched": 481
     },
     "Infix *": {
       "cells": 5672,
-      "matched": 5670,
-      "pending": 2
+      "matched": 5672
     },
     "Infix +": {
       "cells": 1467,
-      "matched": 1460,
-      "pending": 7
+      "matched": 1467
     },
     "Infix -": {
       "cells": 527,
@@ -1110,8 +1099,7 @@
     },
     "Infix /": {
       "cells": 201,
-      "matched": 200,
-      "pending": 1
+      "matched": 201
     },
     "Infix <": {
       "cells": 1619,
@@ -1155,8 +1143,7 @@
     },
     "LAMBDA": {
       "cells": 30,
-      "matched": 29,
-      "pending": 1
+      "matched": 30
     },
     "LARGE": {
       "cells": 7,
@@ -1680,7 +1667,8 @@
     },
     "ROWS": {
       "cells": 989,
-      "matched": 989
+      "matched": 988,
+      "other_mismatch": 1
     },
     "RRI": {
       "cells": 5,
@@ -1820,13 +1808,11 @@
     },
     "SUBTOTAL": {
       "cells": 15,
-      "matched": 9,
-      "pending": 6
+      "matched": 15
     },
     "SUM": {
       "cells": 188,
-      "matched": 183,
-      "pending": 5
+      "matched": 188
     },
     "SUMIF": {
       "cells": 33,
@@ -2187,14 +2173,12 @@
   },
   "operators": {
     "OP_IMPLICIT_INTERSECTION": {
-      "cells": 3893,
-      "matched": 3890,
-      "pending": 3
+      "cells": 3890,
+      "matched": 3890
     },
     "OP_INTERSECTION_REF": {
       "cells": 6,
-      "matched": 2,
-      "pending": 4
+      "matched": 6
     },
     "OP_NEGATE": {
       "cells": 2765,
@@ -2205,9 +2189,8 @@
       "matched": 11
     },
     "OP_RANGE_REF": {
-      "cells": 5867,
-      "matched": 5865,
-      "pending": 2
+      "cells": 5865,
+      "matched": 5865
     },
     "OP_SPILL_REF": {
       "cells": 11297,
@@ -2234,6 +2217,23 @@
       "matched": 45
     }
   },
+  "differing": [
+    [
+      "ERROR.TYPE",
+      "larger_numeric",
+      "calc-func/catalogue/oracle.xlsx dcb1l_language R10C4"
+    ],
+    [
+      "ERROR.TYPE",
+      "larger_numeric",
+      "calc-func/catalogue/oracle.xlsx dcb1l_language R4C4"
+    ],
+    [
+      "ROWS",
+      "other_mismatch",
+      "calc-func/catalogue/oracle.xlsx dcb1l_language R17C4"
+    ]
+  ],
   "nested_matched": {
     "ABS": 1,
     "AREAS": 1,
@@ -2263,7 +2263,7 @@
     "ERRNAME": 1,
     "EXPAND": 1,
     "FF": 2,
-    "FIELDVALUE": 17,
+    "FIELDVALUE": 14,
     "FILTER": 6,
     "FILTERXML": 15,
     "FIXED": 8,
@@ -2304,7 +2304,7 @@
     "MONTH": 4,
     "MROUND": 1,
     "N": 3,
-    "NA": 67,
+    "NA": 66,
     "NOT": 1,
     "NOTAFUNCTION": 1,
     "OFFSET": 26,
@@ -2368,13 +2368,13 @@
     "awaiting_capture": 10,
     "circular_rule": 14,
     "external_links": 0,
-    "fail": 24,
+    "fail": 27,
     "failed_or_missing": 0,
     "failed_or_missing_by_verdict": {},
     "formula_cells": 78392,
-    "mismatched": 0,
-    "pass": 78368,
-    "pass_rate": 0.999693846310848,
+    "mismatched": 3,
+    "pass": 78365,
+    "pass_rate": 0.9996555770997041,
     "refused": 0,
     "saved_excel_oracle": {},
     "source_cache_classes": {
@@ -2385,5 +2385,5 @@
       "source-cache-missing": 75781
     }
   },
-  "commit": "53640edd5cc62bc20e07846569c1cf4f9a24d669"
+  "commit": "172340fe842b84ddf13c65767e85ece53757cc8d"
 }

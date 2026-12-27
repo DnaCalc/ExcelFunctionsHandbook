@@ -1,13 +1,12 @@
 {
-  "status_sha256": "b09771bd351b38f5a93651e5efdfeb625cd388f4e84efce21851f11a7586a490",
+  "status_sha256": "aba107ea52182a215ccdf120a40f7bff4c313912b95da3eb46beac3cba4892f8",
   "functions": {
     "ABS": {
       "matched": 1302,
       "trace_rows": 1302
     },
     "ACCRINT": {
-      "matched": 156290,
-      "other_mismatch": 10,
+      "matched": 156300,
       "trace_rows": 156300
     },
     "ACCRINTM": {
@@ -544,8 +543,7 @@
     },
     "DROP": {
       "matched": 2400,
-      "other_mismatch": 4,
-      "trace_rows": 2404
+      "trace_rows": 2400
     },
     "DSTDEV": {
       "matched": 6507,
@@ -685,8 +683,7 @@
     },
     "FILTERXML": {
       "matched": 4184,
-      "other_mismatch": 1,
-      "trace_rows": 4185
+      "trace_rows": 4184
     },
     "FIND": {
       "matched": 2863,
@@ -741,8 +738,8 @@
       "trace_rows": 4867
     },
     "FORECAST.ETS.SEASONALITY": {
-      "larger_numeric": 1420,
-      "matched": 32345,
+      "larger_numeric": 214,
+      "matched": 33551,
       "trace_rows": 33765
     },
     "FORECAST.ETS.STAT": {
@@ -759,8 +756,7 @@
     },
     "FREQUENCY": {
       "matched": 1520,
-      "other_mismatch": 2,
-      "trace_rows": 1522
+      "trace_rows": 1520
     },
     "FTEST": {
       "matched": 3032,
@@ -820,8 +816,7 @@
     },
     "GROWTH": {
       "matched": 1286,
-      "other_mismatch": 1,
-      "trace_rows": 1287
+      "trace_rows": 1286
     },
     "HARMEAN": {
       "matched": 19214,
@@ -909,8 +904,7 @@
     },
     "IMCOS": {
       "matched": 1211,
-      "other_mismatch": 1,
-      "trace_rows": 1212
+      "trace_rows": 1211
     },
     "IMCOSH": {
       "matched": 1226,
@@ -966,8 +960,7 @@
     },
     "IMREAL": {
       "matched": 1210,
-      "other_mismatch": 1,
-      "trace_rows": 1211
+      "trace_rows": 1210
     },
     "IMSEC": {
       "matched": 1067,
@@ -999,13 +992,11 @@
     },
     "IMTAN": {
       "matched": 1284,
-      "other_mismatch": 1,
-      "trace_rows": 1285
+      "trace_rows": 1284
     },
     "INDEX": {
       "matched": 2822,
-      "other_mismatch": 52,
-      "trace_rows": 2874
+      "trace_rows": 2822
     },
     "INDIRECT": {
       "matched": 3644,
@@ -1049,8 +1040,7 @@
     },
     "ISEVEN": {
       "matched": 57066,
-      "other_mismatch": 25,
-      "trace_rows": 57091
+      "trace_rows": 57066
     },
     "ISFORMULA": {
       "matched": 3089,
@@ -1078,8 +1068,7 @@
     },
     "ISODD": {
       "matched": 57016,
-      "other_mismatch": 24,
-      "trace_rows": 57040
+      "trace_rows": 57016
     },
     "ISOWEEKNUM": {
       "matched": 10153,
@@ -1131,8 +1120,7 @@
     },
     "LINEST": {
       "matched": 3744,
-      "other_mismatch": 54,
-      "trace_rows": 3798
+      "trace_rows": 3744
     },
     "LN": {
       "matched": 1705,
@@ -1228,8 +1216,7 @@
     },
     "MINVERSE": {
       "matched": 2243,
-      "other_mismatch": 29,
-      "trace_rows": 2272
+      "trace_rows": 2243
     },
     "MIRR": {
       "matched": 3552,
@@ -1630,8 +1617,7 @@
     },
     "SEQUENCE": {
       "matched": 1571,
-      "other_mismatch": 97,
-      "trace_rows": 1668
+      "trace_rows": 1571
     },
     "SERIESSUM": {
       "matched": 2984,
@@ -1679,13 +1665,11 @@
     },
     "SORT": {
       "matched": 1488,
-      "other_mismatch": 18,
-      "trace_rows": 1506
+      "trace_rows": 1488
     },
     "SORTBY": {
       "matched": 3000,
-      "other_mismatch": 163,
-      "trace_rows": 3163
+      "trace_rows": 3000
     },
     "SQRT": {
       "matched": 42803,
@@ -1805,8 +1789,7 @@
     },
     "TAKE": {
       "matched": 3054,
-      "other_mismatch": 37,
-      "trace_rows": 3091
+      "trace_rows": 3054
     },
     "TAN": {
       "matched": 2270,
@@ -1867,13 +1850,11 @@
     },
     "TOCOL": {
       "matched": 3000,
-      "other_mismatch": 4,
-      "trace_rows": 3004
+      "trace_rows": 3000
     },
     "TOROW": {
       "matched": 3011,
-      "other_mismatch": 49,
-      "trace_rows": 3060
+      "trace_rows": 3011
     },
     "TRANSPOSE": {
       "matched": 1277,
@@ -1893,8 +1874,7 @@
     },
     "TRIMRANGE": {
       "matched": 3012,
-      "other_mismatch": 45,
-      "trace_rows": 3057
+      "trace_rows": 3012
     },
     "TRUE": {
       "matched": 2,
@@ -1922,8 +1902,7 @@
     },
     "UNIQUE": {
       "matched": 1277,
-      "other_mismatch": 47,
-      "trace_rows": 1324
+      "trace_rows": 1277
     },
     "UPPER": {
       "matched": 2114,
