@@ -10,9 +10,9 @@
       },
       "difference": "On 6 recorded inputs this environment's answer is 1 ULP from the answer recorded in 16.0 build 20131, AMD Zen 2 (Windows, 64-bit). CPU, Excel build and operating system all differ between the two machines, so the cause is not isolated.",
       "state": "matches",
-      "state_summary": "Run on Intel(R) Xeon(R) Processor @ 2.30GHz: gives this answer on 6 of 6 of these inputs.",
-      "evaluated_on": "Intel(R) Xeon(R) Processor @ 2.30GHz",
-      "code": "https://github.com/DnaCalc/DnaCalc/blob/172340fe842b84ddf13c65767e85ece53757cc8d/crates/calc-func/src/catalogue/math.rs#L227-L232",
+      "state_summary": "Run on Intel Core Processor (Haswell, no TSX): gives this answer on 6 of 6 of these inputs.",
+      "evaluated_on": "Intel Core Processor (Haswell, no TSX)",
+      "code": "https://github.com/DnaCalc/DnaCalc/blob/ea9a53844b3b60b276d7f87acb7658136d9e63b7/crates/calc-func/src/catalogue/math.rs#L227-L232",
       "evidence": [
         {
           "repository": "ExcelFunctionsHandbook",
@@ -35,9 +35,9 @@
       },
       "difference": "On 6 recorded inputs this environment's answer is 1 ULP from the answer recorded in 16.0 build 18429, Intel Coffee Lake (Windows, 64-bit). CPU, Excel build and operating system all differ between the two machines, so the cause is not isolated.",
       "state": "not-run",
-      "state_summary": "Not run on this CPU. On x86_64 the kernel executes the CPU's own x87 instructions, so its answer follows the machine; on Intel(R) Xeon(R) Processor @ 2.30GHz it gave this answer on 0 of 6.",
-      "evaluated_on": "Intel(R) Xeon(R) Processor @ 2.30GHz",
-      "code": "https://github.com/DnaCalc/DnaCalc/blob/172340fe842b84ddf13c65767e85ece53757cc8d/crates/calc-func/src/catalogue/math.rs#L227-L232",
+      "state_summary": "Not run on this CPU. On x86_64 the kernel executes the CPU's own x87 instructions, so its answer follows the machine; on Intel Core Processor (Haswell, no TSX) it gave this answer on 0 of 6.",
+      "evaluated_on": "Intel Core Processor (Haswell, no TSX)",
+      "code": "https://github.com/DnaCalc/DnaCalc/blob/ea9a53844b3b60b276d7f87acb7658136d9e63b7/crates/calc-func/src/catalogue/math.rs#L227-L232",
       "evidence": [
         {
           "repository": "ExcelFunctionsHandbook",
@@ -62,9 +62,9 @@
       },
       "difference": "On 17 recorded inputs this environment's answer is 1 ULP from the answer recorded in 16.0 build 20131, AMD Zen 2 (Windows, 64-bit). CPU, Excel build and operating system all differ between the two machines, so the cause is not isolated.",
       "state": "matches",
-      "state_summary": "Run on Intel(R) Xeon(R) Processor @ 2.30GHz: gives this answer on 17 of 17 of these inputs.",
-      "evaluated_on": "Intel(R) Xeon(R) Processor @ 2.30GHz",
-      "code": "https://github.com/DnaCalc/DnaCalc/blob/172340fe842b84ddf13c65767e85ece53757cc8d/crates/calc-func/src/ported/ln_fn.rs#L3-L9",
+      "state_summary": "Run on Intel Core Processor (Haswell, no TSX): gives this answer on 17 of 17 of these inputs.",
+      "evaluated_on": "Intel Core Processor (Haswell, no TSX)",
+      "code": "https://github.com/DnaCalc/DnaCalc/blob/ea9a53844b3b60b276d7f87acb7658136d9e63b7/crates/calc-func/src/ported/ln_fn.rs#L3-L9",
       "evidence": [
         {
           "repository": "ExcelFunctionsHandbook",
@@ -87,9 +87,9 @@
       },
       "difference": "On 17 recorded inputs this environment's answer is 1 ULP from the answer recorded in 16.0 build 18429, Intel Coffee Lake (Windows, 64-bit). CPU, Excel build and operating system all differ between the two machines, so the cause is not isolated.",
       "state": "not-run",
-      "state_summary": "Not run on this CPU. On x86_64 the kernel executes the CPU's own x87 instructions, so its answer follows the machine; on Intel(R) Xeon(R) Processor @ 2.30GHz it gave this answer on 0 of 17.",
-      "evaluated_on": "Intel(R) Xeon(R) Processor @ 2.30GHz",
-      "code": "https://github.com/DnaCalc/DnaCalc/blob/172340fe842b84ddf13c65767e85ece53757cc8d/crates/calc-func/src/ported/ln_fn.rs#L3-L9",
+      "state_summary": "Not run on this CPU. On x86_64 the kernel executes the CPU's own x87 instructions, so its answer follows the machine; on Intel Core Processor (Haswell, no TSX) it gave this answer on 0 of 17.",
+      "evaluated_on": "Intel Core Processor (Haswell, no TSX)",
+      "code": "https://github.com/DnaCalc/DnaCalc/blob/ea9a53844b3b60b276d7f87acb7658136d9e63b7/crates/calc-func/src/ported/ln_fn.rs#L3-L9",
       "evidence": [
         {
           "repository": "ExcelFunctionsHandbook",
@@ -123,7 +123,7 @@
         }
       ],
       "kind": "environment",
-      "code": "https://github.com/DnaCalc/DnaCalc/blob/172340fe842b84ddf13c65767e85ece53757cc8d/crates/calc-func/src/catalogue/statistics.rs#L382-L411",
+      "code": "https://github.com/DnaCalc/DnaCalc/blob/ea9a53844b3b60b276d7f87acb7658136d9e63b7/crates/calc-func/src/catalogue/statistics.rs#L382-L411",
       "error_bound": null,
       "onecalc_udf": null
     }
@@ -148,7 +148,7 @@
         }
       ],
       "kind": "environment",
-      "code": "https://github.com/DnaCalc/DnaCalc/blob/172340fe842b84ddf13c65767e85ece53757cc8d/crates/calc-func/src/catalogue/dates.rs#L443-L479",
+      "code": "https://github.com/DnaCalc/DnaCalc/blob/ea9a53844b3b60b276d7f87acb7658136d9e63b7/crates/calc-func/src/catalogue/dates.rs#L443-L479",
       "error_bound": null,
       "onecalc_udf": null
     }
@@ -173,7 +173,7 @@
         }
       ],
       "kind": "environment",
-      "code": "https://github.com/DnaCalc/DnaCalc/blob/172340fe842b84ddf13c65767e85ece53757cc8d/crates/calc-func/src/catalogue/text_functions.rs#L524-L533",
+      "code": "https://github.com/DnaCalc/DnaCalc/blob/ea9a53844b3b60b276d7f87acb7658136d9e63b7/crates/calc-func/src/catalogue/text_functions.rs#L524-L533",
       "error_bound": null,
       "onecalc_udf": null
     },
@@ -196,7 +196,7 @@
         }
       ],
       "kind": "environment",
-      "code": "https://github.com/DnaCalc/DnaCalc/blob/172340fe842b84ddf13c65767e85ece53757cc8d/crates/calc-func/src/catalogue/text_functions.rs#L524-L533",
+      "code": "https://github.com/DnaCalc/DnaCalc/blob/ea9a53844b3b60b276d7f87acb7658136d9e63b7/crates/calc-func/src/catalogue/text_functions.rs#L524-L533",
       "error_bound": null,
       "onecalc_udf": null
     }
@@ -221,7 +221,7 @@
         }
       ],
       "kind": "environment",
-      "code": "https://github.com/DnaCalc/DnaCalc/blob/172340fe842b84ddf13c65767e85ece53757cc8d/crates/calc-func/src/catalogue/text_functions.rs#L536-L536",
+      "code": "https://github.com/DnaCalc/DnaCalc/blob/ea9a53844b3b60b276d7f87acb7658136d9e63b7/crates/calc-func/src/catalogue/text_functions.rs#L536-L536",
       "error_bound": null,
       "onecalc_udf": null
     },
@@ -244,7 +244,7 @@
         }
       ],
       "kind": "environment",
-      "code": "https://github.com/DnaCalc/DnaCalc/blob/172340fe842b84ddf13c65767e85ece53757cc8d/crates/calc-func/src/catalogue/text_functions.rs#L536-L536",
+      "code": "https://github.com/DnaCalc/DnaCalc/blob/ea9a53844b3b60b276d7f87acb7658136d9e63b7/crates/calc-func/src/catalogue/text_functions.rs#L536-L536",
       "error_bound": null,
       "onecalc_udf": null
     }
@@ -269,7 +269,7 @@
         }
       ],
       "kind": "environment",
-      "code": "https://github.com/DnaCalc/DnaCalc/blob/172340fe842b84ddf13c65767e85ece53757cc8d/crates/calc-func/src/catalogue/text_functions.rs#L572-L572",
+      "code": "https://github.com/DnaCalc/DnaCalc/blob/ea9a53844b3b60b276d7f87acb7658136d9e63b7/crates/calc-func/src/catalogue/text_functions.rs#L572-L572",
       "error_bound": null,
       "onecalc_udf": null
     },
@@ -292,7 +292,7 @@
         }
       ],
       "kind": "environment",
-      "code": "https://github.com/DnaCalc/DnaCalc/blob/172340fe842b84ddf13c65767e85ece53757cc8d/crates/calc-func/src/catalogue/text_functions.rs#L572-L572",
+      "code": "https://github.com/DnaCalc/DnaCalc/blob/ea9a53844b3b60b276d7f87acb7658136d9e63b7/crates/calc-func/src/catalogue/text_functions.rs#L572-L572",
       "error_bound": null,
       "onecalc_udf": null
     }
@@ -317,7 +317,7 @@
         }
       ],
       "kind": "environment",
-      "code": "https://github.com/DnaCalc/DnaCalc/blob/172340fe842b84ddf13c65767e85ece53757cc8d/crates/calc-func/src/catalogue/text_functions.rs#L574-L574",
+      "code": "https://github.com/DnaCalc/DnaCalc/blob/ea9a53844b3b60b276d7f87acb7658136d9e63b7/crates/calc-func/src/catalogue/text_functions.rs#L574-L574",
       "error_bound": null,
       "onecalc_udf": null
     },
@@ -340,7 +340,7 @@
         }
       ],
       "kind": "environment",
-      "code": "https://github.com/DnaCalc/DnaCalc/blob/172340fe842b84ddf13c65767e85ece53757cc8d/crates/calc-func/src/catalogue/text_functions.rs#L574-L574",
+      "code": "https://github.com/DnaCalc/DnaCalc/blob/ea9a53844b3b60b276d7f87acb7658136d9e63b7/crates/calc-func/src/catalogue/text_functions.rs#L574-L574",
       "error_bound": null,
       "onecalc_udf": null
     }
@@ -365,7 +365,7 @@
         }
       ],
       "kind": "environment",
-      "code": "https://github.com/DnaCalc/DnaCalc/blob/172340fe842b84ddf13c65767e85ece53757cc8d/crates/calc-func/src/catalogue/text_functions.rs#L576-L579",
+      "code": "https://github.com/DnaCalc/DnaCalc/blob/ea9a53844b3b60b276d7f87acb7658136d9e63b7/crates/calc-func/src/catalogue/text_functions.rs#L576-L579",
       "error_bound": null,
       "onecalc_udf": null
     },
@@ -388,7 +388,7 @@
         }
       ],
       "kind": "environment",
-      "code": "https://github.com/DnaCalc/DnaCalc/blob/172340fe842b84ddf13c65767e85ece53757cc8d/crates/calc-func/src/catalogue/text_functions.rs#L576-L579",
+      "code": "https://github.com/DnaCalc/DnaCalc/blob/ea9a53844b3b60b276d7f87acb7658136d9e63b7/crates/calc-func/src/catalogue/text_functions.rs#L576-L579",
       "error_bound": null,
       "onecalc_udf": null
     }
