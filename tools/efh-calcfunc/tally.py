@@ -136,6 +136,7 @@ def tally(corpus):
     functions = {}
     operator_rows = {}
     nested = Counter()
+    differing = []
     pending = 0
     for workbook in summary['workbooks']:
         directory = workbook_directory(corpus, workbook, version)
@@ -159,13 +160,17 @@ def tally(corpus):
                 formula = formulas.get(k, {}).get('formula', '')
                 label = formula_label(formula, formulas, k)
                 state = verdict['verdict']
+                # Excel does not take the formula, and neither do we: that is the same answer.
+                if state == 'agreed_rejection':
+                    state = 'matched'
                 if verdict.get('class') == 'not-modelled':
                     label = STRIP.sub('', verdict['key'])
                 row = functions.setdefault(label, Counter())
                 row['cells'] += 1
-                if state == 'matched' and ('external_links' in verdict or 'circular_rule' in verdict):
-                    # Taken from another workbook's link cache or a held circular value:
-                    # the summary counts these outside its matched total, and so does this.
+                if state == 'matched' and 'external_links' in verdict:
+                    # Taken from another workbook's link cache: the summary counts these outside its
+                    # matched total, and so does this. It counts a loop's cells apart too, but Excel
+                    # holds the same value in them, so for a function they match.
                     row['pending'] += 1
                 elif state == 'matched':
                     row['matched'] += 1
@@ -173,11 +178,13 @@ def tally(corpus):
                     for name in set(STRIP.sub('', n) for n in CALL.findall(tokens)):
                         if name != label:
                             nested[name] += 1
-                elif state in ('external_link', 'circular_rule', 'awaiting_capture', 'agreed_rejection'):
+                elif state in ('external_link', 'circular_rule', 'awaiting_capture'):
                     row['pending'] += 1
                 elif state == 'mismatched':
                     kind = mismatch_kind(verdict, expected.get(k), actual.get(k))
                     row[kind[0]] += 1
+                    # As DnaCalc's own list of differences names the case.
+                    differing.append([label, kind[0], f"{workbook['name']} {k[0]} R{k[1]}C{k[2]}"])
                     if kind[0] == 'last_bit':
                         row['worst_ulp'] = max(row['worst_ulp'], kind[1])
                 elif state == 'not_modeled':
@@ -193,10 +200,10 @@ def tally(corpus):
                     function_free = not CALL.search(re.sub(r'"(?:[^"]|"")*"', '', formula))
                     for name in used:
                         op = operator_rows.setdefault(name, Counter())
-                        if state == 'matched' and not ('external_links' in verdict or 'circular_rule' in verdict):
+                        if state == 'matched' and 'external_links' not in verdict:
                             op['cells'] += 1
                             op['matched'] += 1
-                        elif state in ('external_link', 'circular_rule', 'awaiting_capture', 'agreed_rejection') or state == 'matched':
+                        elif state in ('external_link', 'circular_rule', 'awaiting_capture') or state == 'matched':
                             op['cells'] += 1
                             op['pending'] += 1
                         elif function_free:
@@ -212,6 +219,7 @@ def tally(corpus):
                                 op['failed'] += 1
     return {'functions': {k: dict(v) for k, v in sorted(functions.items())},
             'operators': {k: dict(v) for k, v in sorted(operator_rows.items())},
+            'differing': sorted(differing),
             'nested_matched': dict(sorted(nested.items())),
             'wholly_pending_cells': pending,
             'totals': summary['totals']['counts']}

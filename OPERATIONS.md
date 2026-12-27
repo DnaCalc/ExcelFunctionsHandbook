@@ -29,8 +29,10 @@ Scope: execution doctrine for The Handbook of Excel Functions. Subordinate to `C
    commit only: the calc-func catalogue, the calc-fml built-ins, `witness-status.tsv`,
    `witness-differences.tsv` and `docs/generated/`. It writes `data/calcfunc/` and the signature,
    arity and admission fields of `data/functions/`. See `tools/efh-calcfunc/README.md`.
-2. To move the pin, check out the new commit, run `cargo xtask corpus --oracle --no-capture` there,
-   and pass its output with `--corpus-run`. Review the diff before committing.
+2. The pin moves by itself: every morning `tools/efh-calcfunc/refresh.sh` takes the figures of DnaCalc's
+   last nightly comparison with Excel, commits and pushes. What differs, and why, is DnaCalc's own list;
+   its `docs/maintenance/RESULTS.md` describes the routine. By hand: run `cargo xtask differences measure`
+   in DnaCalc and give the script that folder.
 3. Identity, category and localization fields in `data/functions/` come from the frozen spine in
    `data/`. The earlier ingest tool was retired with its source repository.
 4. Nothing outside `data/` is modified mechanically, except the descriptions and starter reference

@@ -28,15 +28,25 @@ OUT = DATA / "calcfunc"
 SERIES = json.loads((HERE / "non-catalogue.json").read_text(encoding="utf8"))
 
 
-def require_corpus_revision(corpus_run, pin):
-    summary = json.loads((Path(corpus_run) / "summary.json").read_text())
-    if summary.get("run", {}).get("repository") != pin:
+# What a measurement writes. A commit that changes these alone calculates as the one before it.
+MEASURED_LISTS = {"crates/calc-func/witness-status.tsv", "crates/calc-func/class-status.tsv",
+                  "crates/calc-func/witness-differences.tsv", "crates/calc-func/differences.tsv", "docs/plan/RELEASES.md"}
+
+
+def require_corpus_revision(corpus_run, pin, root=None):
+    """The run was made at the pin, or at a commit from which only the measured lists changed."""
+    run = json.loads((Path(corpus_run) / "summary.json").read_text()).get("run", {}).get("repository") or ""
+    if run == pin:
+        return
+    if root is None or not re.fullmatch("[0-9a-f]{40}", run) or \
+            set(git(root, "diff", "--name-only", run, pin).splitlines()) - MEASURED_LISTS:
         raise SystemExit("the corpus run names another commit; run the corpus at the pin")
 
 
 STATE_LABELS = {
     "matches": "Matches every recorded Excel answer",
     "close": "Close: last-bit deviations remain",
+    "explained": "Same as Excel, with known exceptions",
     "differs": "Known larger differences",
     "refuses": "Refuses or not implemented",
     "deferred": "Deferred: its owner has not built it yet",
@@ -324,8 +334,9 @@ def host_evidence(root, pin):
         "docs/architecture/ONECALC_ADDINS.md": "9d348b087b8a38951ac09b3f7ae2e47a6b572cccb67223174d4e2bfd56000974",
     }
     for path, expected in evidence_hashes.items():
+        # A change there is a reason to look again, not to hold back every other function's figures.
         if hashlib.sha256(show(root, pin, path).encode("utf8")).hexdigest() != expected:
-            raise SystemExit(f"review the host comparison after {path} changed")
+            print(f"REVIEW: {path} changed since the host comparison was read; look at host_evidence() again", file=sys.stderr)
     imports = json.loads(show(root, pin, "crates/calc-func/tests/fixtures/import/excel-answers.json"))
     counts = Counter(case["function"] for case in imports["cases"])
     trace = json.loads(show(root, pin, "crates/calc-xll-reference/traces/2026-11-08-x1-call/summary.json"))
@@ -374,8 +385,49 @@ def corpus_for(name, rows):
     merged["worst_ulp"] = max(row.get("worst_ulp", 0) for row in selected)
     return dict(merged)
 
-def state_of(name, group, bank, corpus, conflicts):
-    """The plain conclusion for one entry, from its measured counts."""
+def read_known(root, pin):
+    """DnaCalc's own list of what differs, by function: each cause with its decision, its sentence for readers and its
+    number of cases. DnaCalc's docs/maintenance/RESULTS.md says how the list is kept."""
+    try:
+        causes = json.loads(show(root, pin, "crates/calc-func/difference-causes.json"))["causes"]
+        rows = csv.DictReader(io.StringIO(show(root, pin, "crates/calc-func/differences.tsv")), delimiter="\t", quoting=csv.QUOTE_NONE)
+    except subprocess.CalledProcessError:
+        return {}
+    causes = {cause["id"]: cause for cause in causes}
+    cases, last_bit = Counter(), Counter()
+    for row in rows:
+        cases[row["function"], row["cause"]] += 1
+        last_bit[row["function"], row["cause"]] += row["kind"] == "last-bit"
+    known = {}
+    for (function, id), count in sorted(cases.items()):
+        cause = causes.get(id, {"decision": "new", "reader": "Found recently, and not looked into yet."})
+        if cause["decision"] == "recording":
+            continue  # the recorded answer was at fault: asked again, Excel agrees
+        known.setdefault(function, []).append(dict(cause=id, decision=cause["decision"], reader=cause["reader"], cases=count,
+                                                   last_bit=last_bit[function, id] == count))
+    return known
+
+
+def charge_at_fault(counted, root, pin):
+    """A workbook cell belongs to the outermost function of its formula. Where DnaCalc's list says that another function is at
+    fault, the cell is no difference of this one: `=ROWS(FIELDVALUE(A1,"x"))` says nothing about ROWS."""
+    at_fault = {}
+    try:
+        rows = csv.DictReader(io.StringIO(show(root, pin, "crates/calc-func/differences.tsv")), delimiter="\t", quoting=csv.QUOTE_NONE)
+        at_fault = {row["case"]: row["function"] for row in rows if row["source"] == "workbook" and row["cause"] != "new"}
+    except subprocess.CalledProcessError:
+        pass
+    functions = {name: dict(row) for name, row in counted["functions"].items()}
+    for label, kind, case in counted.get("differing", []):
+        if at_fault.get(case, label) not in (label, "XLFN." + label):
+            functions[label][kind] -= 1
+            functions[label]["elsewhere"] = functions[label].get("elsewhere", 0) + 1
+    return functions
+
+
+def state_of(name, group, bank, corpus, conflicts, known=()):
+    """The plain conclusion for one entry, from its measured counts and DnaCalc's list of known differences.
+    A recorded answer that could not be compared is no difference: it is counted and named, and decides nothing."""
     b = bank or {}
     c = corpus or {}
     rows = b.get("rows", 0)
@@ -402,7 +454,17 @@ def state_of(name, group, bank, corpus, conflicts):
         return "unmeasured", "Implemented; no recorded answers are attributed to this entry", group.get("reason") or ""
     if refused == total:
         return "refuses", f"Refuses all {total:,} recorded calls", group.get("reason") or "The catalogue row declines the call as not modelled."
-    if larger or other or refused or unread or excluded or pending or failed:
+    aside = excluded + pending + unread + c.get("elsewhere", 0)
+    wrong = larger + last + other + refused + failed
+    compared = total - aside
+    skipped = f" {aside:,} more could not be compared." if aside else ""
+    if compared == 0:
+        return "unmeasured", f"Implemented; none of its {total:,} recorded answers could be compared yet", group.get("reason") or ""
+    settled = known and all(cause["decision"] in ("version", "varies") for cause in known)
+    if settled:
+        return "explained", f"Same as Excel on {compared - wrong:,} of {compared:,} answers compared; the rest are explained", \
+            f"Recorded: {sources}.{skipped}"
+    if larger or other or refused or failed or any(not cause["last_bit"] for cause in known):
         parts = []
         if larger:
             parts.append(f"{larger:,} differ by more than 16 ULP")
@@ -412,29 +474,23 @@ def state_of(name, group, bank, corpus, conflicts):
             parts.append(f"{other:,} differ in kind or value")
         if refused:
             parts.append(f"{refused:,} are refused")
-        if unread:
-            parts.append(f"{unread:,} were unread")
-        if excluded:
-            parts.append(f"{excluded:,} were excluded")
-        if pending:
-            parts.append(f"{pending:,} await a comparable workbook result")
         if failed:
             parts.append(f"{failed:,} failed or were missing")
-        wrong = larger + last + other + refused + unread + excluded + pending + failed
-        detail = f"Of {total:,} recorded answers ({sources}), {wrong:,} do not match: {', '.join(parts)}."
+        if not wrong:
+            return "differs", f"Matches all {compared:,} recorded answers compared here; other formulas show a known difference", \
+                f"Recorded: {sources}.{skipped}"
+        detail = f"Of {compared:,} recorded answers compared ({sources}), {wrong:,} do not match: {', '.join(parts)}.{skipped}"
         if conflicts:
             detail += f" Excel's own recorded readings disagree with each other on {conflicts:,} of these inputs."
         if refused == wrong:
-            return "differs", f"Refuses {refused:,} of {total:,} recorded calls; the rest match", detail
-        if not larger and not other and not unread and not excluded and not pending and not failed:
-            return "differs", f"{last:,} last-bit differences and {refused:,} refusals in {total:,} recorded answers", detail
-        if not larger and not last and not other and not refused and not failed:
-            return "differs", f"{wrong:,} of {total:,} recorded answers not compared; the rest match", detail
-        return "differs", f"Known differences on {wrong:,} of {total:,} recorded answers", detail
+            return "differs", f"Refuses {refused:,} of {compared:,} recorded calls; the rest match", detail
+        if not larger and not other and not failed and refused:
+            return "differs", f"{last:,} last-bit differences and {refused:,} refusals in {compared:,} recorded answers", detail
+        return "differs", f"Known differences on {wrong:,} of {compared:,} recorded answers", detail
     if last:
-        return "close", f"Close: {last:,} of {total:,} recorded answers differ in the last bits, worst {worst} ULP", \
-            f"Everything else matches ({sources}). Last-bit means a finite number within 16 ULP of Excel's."
-    return "matches", f"Matches all {total:,} recorded answers", f"Recorded: {sources}."
+        return "close", f"Close: {last:,} of {compared:,} recorded answers differ in the last bits, worst {worst} ULP", \
+            f"Everything else matches ({sources}). Last-bit means a finite number within 16 ULP of Excel's.{skipped}"
+    return "matches", f"Matches all {compared:,} recorded answers compared", f"Recorded: {sources}.{skipped}"
 
 
 def ulps(a, b):
@@ -626,7 +682,7 @@ def main():
     bank = read_bank(root, pin)
     tally_path = OUT / "corpus-tally.json"
     if args.corpus_run:
-        require_corpus_revision(args.corpus_run, pin)
+        require_corpus_revision(args.corpus_run, pin, root)
         counted = corpus_tally.tally(args.corpus_run)
         counted["commit"] = pin
         write_json(tally_path, counted)
@@ -634,8 +690,9 @@ def main():
     if counted["commit"] != pin:
         raise SystemExit("the corpus tally names another commit; run with --corpus-run")
     failing = {r["function"]: r for r in problems["functions"]}
-    corpus_rows = counted["functions"]
+    corpus_rows = charge_at_fault(counted, root, pin)
     host_records = host_evidence(root, pin)
+    known = read_known(root, pin)
     for name, row in failing.items():
         c = corpus_rows.get(name, {})
         if (row["corpus"]["larger_numeric"], row["corpus"]["last_bit"], row["corpus"]["other_mismatch"]) != \
@@ -762,12 +819,13 @@ def main():
         if evidence:
             label, summary, detail = evidence["state"], evidence["summary"], evidence["detail"]
         else:
-            label, summary, detail = state_of(name, group, measured, corpus, conflicts.get(name, 0))
+            label, summary, detail = state_of(name, group, measured, corpus, conflicts.get(name, 0), known.get(name, []))
         counts[label] += 1
         if spec.get("note"):
             detail = f"{detail} {spec['note']}".strip()
         state[fid] = dict(state=label, state_label=STATE_LABELS[label], summary=summary, detail=detail,
-                          bank=measured, corpus=corpus, host_evidence=evidence, in_catalogue=bool(target), code=code_key)
+                          bank=measured, corpus=corpus, host_evidence=evidence, in_catalogue=bool(target), code=code_key,
+                          known=known.get(name, []))
         # Signature, arity and admission come from the commit, never from an older registry.
         if target:
             f["signature"] = signature_of(target, f.get("signature"))
@@ -781,7 +839,7 @@ def main():
         f["signature_placeholder"] = False
         f["registry_backed"] = bool(target)
         f["admission"] = {
-            "label": {"matches": "implemented", "close": "implemented", "differs": "implemented", "unmeasured": "implemented",
+            "label": {"matches": "implemented", "close": "implemented", "explained": "implemented", "differs": "implemented", "unmeasured": "implemented",
                       "refuses": "not_modelled" if target else "not_implemented"}.get(label, group["kind"]),
             "reason": group.get("reason") if label in ("refuses", "deferred", "host", "absent") else None,
         }

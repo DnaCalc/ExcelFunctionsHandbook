@@ -3,10 +3,11 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import rustindex
 
-from regenerate import corpus_for, require_corpus_revision, shared_entry_item, state_of
+from regenerate import charge_at_fault, corpus_for, require_corpus_revision, shared_entry_item, state_of
 
 
 class EvidenceTests(unittest.TestCase):
@@ -31,20 +32,35 @@ class EvidenceTests(unittest.TestCase):
         self.assertIn("9 differ by at most 16 ULP", detail)
         self.assertIn("96 are refused", detail)
 
-    def test_unread_and_excluded_bank_rows_remain_failures(self):
+    def test_answers_that_could_not_be_compared_are_no_difference(self):
         bank = {"rows": 10, "matched": 7, "unread": 1, "excluded": 2}
-        label, summary, detail = state_of("EXAMPLE", {"kind": "implemented"}, bank, None, 0)
-        self.assertEqual(label, "differs")
-        self.assertIn("3 of 10", summary)
-        self.assertIn("1 were unread", detail)
-        self.assertIn("2 were excluded", detail)
-
-    def test_pending_workbook_cells_remain_failures(self):
         corpus = {"cells": 4, "matched": 3, "pending": 1}
-        label, summary, detail = state_of("EXAMPLE", {"kind": "implemented"}, None, corpus, 0)
-        self.assertEqual(label, "differs")
-        self.assertIn("1 of 4", summary)
-        self.assertIn("1 await a comparable workbook result", detail)
+        label, summary, detail = state_of("EXAMPLE", {"kind": "implemented"}, bank, corpus, 0)
+        self.assertEqual((label, summary), ("matches", "Matches all 10 recorded answers compared"))
+        self.assertIn("4 more could not be compared", detail)
+        label, _, _ = state_of("EXAMPLE", {"kind": "implemented"}, None, {"cells": 1, "pending": 1}, 0)
+        self.assertEqual(label, "unmeasured")
+
+    def test_a_difference_is_charged_to_the_function_at_fault(self):
+        listed = "cause\tfunction\tsource\tcase\na\tFIELDVALUE\tworkbook\tbook Sheet R1C1\n"
+        rows = {"ROWS": {"cells": 2, "matched": 1, "other_mismatch": 1}, "SUM": {"cells": 1, "other_mismatch": 1}}
+        counted = {"functions": rows, "differing": [["ROWS", "other_mismatch", "book Sheet R1C1"], ["SUM", "other_mismatch", "book Sheet R2C1"]]}
+        with mock.patch("regenerate.show", return_value=listed):
+            charged = charge_at_fault(counted, "", "")
+        self.assertEqual(charged["ROWS"], {"cells": 2, "matched": 1, "other_mismatch": 0, "elsewhere": 1})
+        self.assertEqual(charged["SUM"], rows["SUM"])
+        self.assertEqual(state_of("ROWS", {"kind": "implemented"}, None, charged["ROWS"], 0)[0], "matches")
+
+    def test_a_known_cause_decides_the_label(self):
+        bank = {"rows": 10, "matched": 9, "other_mismatch": 1}
+        known = {"decision": "varies", "last_bit": False}
+        state = lambda bank, *causes: state_of("EXAMPLE", {"kind": "implemented"}, bank, None, 0, causes)[0]
+        self.assertEqual(state(bank, known), "explained")
+        self.assertEqual(state(bank), "differs")
+        self.assertEqual(state(bank, known, {"decision": "repair", "last_bit": False}), "differs")
+        # A case kept outside the bank counts as much.
+        self.assertEqual(state({"rows": 10, "matched": 10}, {"decision": "new", "last_bit": False}), "differs")
+        self.assertEqual(state({"rows": 10, "matched": 9, "last_bit": 1}, {"decision": "documented", "last_bit": True}), "close")
 
     def test_missing_workbook_result_is_not_called_a_refusal(self):
         corpus = {"cells": 4, "matched": 3, "failed": 1}

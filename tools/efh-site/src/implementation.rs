@@ -4,9 +4,10 @@ use crate::util::*;
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, path::Path};
 
-pub const STATES: [(&str, &str, &str); 8] = [
+pub const STATES: [(&str, &str, &str); 9] = [
     ("matches", "Same results as Excel", "In every case we compared, DNA Calc gives exactly the result Excel gives."),
     ("close", "Very close to Excel", "Every case we compared either matches Excel or differs only in the last few binary digits (at most 16 units in the last place), usually too small to show in the 15 digits Excel displays."),
+    ("explained", "Same as Excel, with known exceptions", "DNA Calc gives Excel's result except in cases where Excel's own answer follows something outside the formula, such as the version of Excel or what it calculated before. Each function's page says which."),
     ("differs", "Differs from Excel in some cases", "At least one case we compared gives a different result, or no result. Unfinished functions are here too: they decline some inputs rather than guess."),
     ("refuses", "Not implemented yet", "DNA Calc does not compute these functions yet."),
     ("deferred", "Deferred", "Either Excel gets the answer from an online service, or the function waits on a larger piece of work (such as lists in cells), so DNA Calc does not run these functions yet."),
@@ -322,27 +323,43 @@ pub fn plain(calc: &CalcFunc, id: &str) -> (String, String) {
     let corpus = &row["corpus"];
     let total = n(&bank["rows"]) + n(&corpus["cells"]);
     let matched = n(&bank["matched"]) + n(&corpus["matched"]);
+    let known = row["known"].as_array().map_or(0, Vec::len);
     let refused = n(&bank["refused"]) + n(&corpus["refused"]);
     let last = n(&bank["last_bit"]) + n(&corpus["last_bit"]);
     let worst = n(&bank["worst_ulp"]).max(n(&corpus["worst_ulp"]));
     let other = n(&bank["larger_numeric"]) + n(&bank["other_mismatch"])
         + n(&corpus["larger_numeric"]) + n(&corpus["other_mismatch"]);
-    let unavailable = n(&bank["unread"]) + n(&bank["excluded"])
-        + n(&corpus["pending"]) + n(&corpus["failed"]);
+    let unavailable = n(&bank["unread"]) + n(&bank["excluded"]) + n(&corpus["pending"]) + n(&corpus["elsewhere"]);
+    let failed = n(&corpus["failed"]);
+    // A recorded answer that could not be compared is named, and is no difference.
+    let total = total.saturating_sub(unavailable);
+    let aside = if unavailable == 0 {
+        String::new()
+    } else {
+        format!(" {} could not be compared, for example because Excel's answer there depends on what it calculated before, or has not been recorded yet, or because the difference comes from another function in the formula.", count_word(unavailable, "further case", "further cases"))
+    };
     let cases = count_word(total, "case", "cases");
     let what = "recorded Excel comparisons attributed to this function";
     match s(&row["state"]) {
         "matches" => (
             "same results as Excel in every case we compared".into(),
-            format!("DNA Calc gives exactly the result Excel gives in all {cases} we compared ({what}). Within those inputs, its code below can serve as a reference for this function."),
+            format!("DNA Calc gives exactly the result Excel gives in all {cases} we compared ({what}). Within those inputs, its code below can serve as a reference for this function.{aside}"),
         ),
         "close" => (
             "very close to Excel".into(),
-            format!("DNA Calc gives exactly Excel's result in {} of the {cases} we compared ({what}). In the other {}, the result differs only in the last few binary digits, at most {} in the last place: usually too small to show in the 15 digits Excel displays.", fmt_count(&json!(total.saturating_sub(last))), fmt_count(&json!(last)), count_word(worst, "unit", "units")),
+            format!("DNA Calc gives exactly Excel's result in {} of the {cases} we compared ({what}). In the other {}, the result differs only in the last few binary digits, at most {} in the last place: usually too small to show in the 15 digits Excel displays.{aside}", fmt_count(&json!(total.saturating_sub(last))), fmt_count(&json!(last)), count_word(worst, "unit", "units")),
         ),
-        "differs" if other == 0 && last == 0 && unavailable == 0 && refused > 0 => (
+        "explained" => (
+            "same as Excel, with known exceptions".into(),
+            format!("DNA Calc gives exactly the result Excel gives in {} of the {cases} we compared ({what}).{aside} What is known to differ:", fmt_count(&json!(matched))),
+        ),
+        "differs" if other + last + failed + refused == 0 => (
+            "differs from Excel in some cases".into(),
+            format!("DNA Calc gives exactly the result Excel gives in all {cases} we compared ({what}).{aside} Other formulas we asked Excel show a difference:"),
+        ),
+        "differs" if other + last + failed == 0 && refused > 0 => (
             "not finished, declines some inputs".into(),
-            format!("DNA Calc is not finished here. Of the {cases} we compared ({what}), it declines {}: it gives no answer rather than a guess. Every case it does answer matches Excel.", fmt_count(&json!(refused))),
+            format!("DNA Calc is not finished here. Of the {cases} we compared ({what}), it declines {}: it gives no answer rather than a guess. Every case it does answer matches Excel.{aside}", fmt_count(&json!(refused))),
         ),
         "differs" => {
             let mut parts = Vec::new();
@@ -355,12 +372,12 @@ pub fn plain(calc: &CalcFunc, id: &str) -> (String, String) {
             if refused > 0 {
                 parts.push(format!("{} {} declined", fmt_count(&json!(refused)), if refused == 1 { "is" } else { "are" }));
             }
-            if unavailable > 0 {
-                parts.push(format!("{} {} unread, excluded, pending or failed", fmt_count(&json!(unavailable)), if unavailable == 1 { "is" } else { "are" }));
+            if failed > 0 {
+                parts.push(format!("{} gave no result to compare", fmt_count(&json!(failed))));
             }
             (
                 "differs from Excel in some cases".into(),
-                format!("Of the {cases} we compared ({what}), DNA Calc gives exactly Excel's result in {}. Of the rest, {}. Treat its code for this function as work in progress.", fmt_count(&json!(matched)), parts.join("; ")),
+                format!("Of the {cases} we compared ({what}), DNA Calc gives exactly Excel's result in {}. Of the rest, {}.{aside} {}", fmt_count(&json!(matched)), parts.join("; "), if known > 0 { "What is known about them:" } else { "Treat its code for this function as work in progress." }),
             )
         }
         "refuses" => ("not implemented yet".into(), "DNA Calc does not compute this function yet.".into()),
@@ -392,6 +409,29 @@ fn list_note(calc: &CalcFunc, id: &str) -> String {
     }
 }
 
+/// What is known about each difference of a function, from DnaCalc's own list, and what happens to it.
+fn known_list(calc: &CalcFunc, id: &str) -> String {
+    let known = calc.entry(id)["known"].as_array().map(Vec::as_slice).unwrap_or_default();
+    if known.is_empty() {
+        return String::new();
+    }
+    let items: String = known
+        .iter()
+        .map(|cause| {
+            let decision = match s(&cause["decision"]) {
+                "repair" => "To be repaired.",
+                "ask" => "Being checked with Excel again.",
+                "version" => "Excel's versions differ here.",
+                "documented" => "Left as it is.",
+                _ => "",
+            };
+            let cases = count_word(cause["cases"].as_u64().unwrap_or(0), "case", "cases");
+            format!("<li>{} <span class=\"small\">{cases}. {decision}</span></li>", esc(s(&cause["reader"])))
+        })
+        .collect();
+    format!("<ul class=\"known-differences\">{items}</ul>")
+}
+
 /// The one line under a function's name.
 pub fn status_line(calc: &CalcFunc, id: &str) -> String {
     let state = s(&calc.entry(id)["state"]);
@@ -420,8 +460,8 @@ pub fn plain_section(calc: &CalcFunc, id: &str, page: &str) -> String {
         )
     };
     format!(
-        "<h3 id=\"dna-calc\">DNA Calc's implementation</h3><section class=\"impl-state state-{state}\" aria-label=\"State of DNA Calc's implementation\"><p class=\"state-line\"><span class=\"state-dot\" aria-hidden=\"true\"></span><strong>{}</strong></p><p>{}{link}</p><p class=\"small\">DNA Calc is an open-source spreadsheet engine; CalcFunc is its library of Excel functions, written in Rust. <a href=\"{}\">How we compare with Excel</a></p></section>",
-        esc(&title), esc(&paragraph), esc(&relative(page, "implementation/index.html"))
+        "<h3 id=\"dna-calc\">DNA Calc's implementation</h3><section class=\"impl-state state-{state}\" aria-label=\"State of DNA Calc's implementation\"><p class=\"state-line\"><span class=\"state-dot\" aria-hidden=\"true\"></span><strong>{}</strong></p><p>{}{link}</p>{}<p class=\"small\">DNA Calc is an open-source spreadsheet engine; CalcFunc is its library of Excel functions, written in Rust. <a href=\"{}\">How we compare with Excel</a></p></section>",
+        esc(&title), esc(&paragraph), known_list(calc, id), esc(&relative(page, "implementation/index.html"))
     )
 }
 
@@ -580,7 +620,7 @@ pub fn summary_page(
     }
     h += "</tbody></table></div>";
     h += &format!(
-        "<details class=\"method\"><summary>How the comparison works, in detail</summary><p>{RECONCILIATION}.</p><p>The answer bank and workbook corpus are the main sources of recorded Excel answers. Some host-dependent functions also cite separate tests or traces on their pages. The answer bank holds {} rows, of which {} match; the workbook corpus holds {} formula cells, of which {} match. Every mismatch, refusal and pending cell stays a failure in those totals. A row or cell belongs to one function, the outermost call of its formula, and an operator is credited with formulas whose first operator it is, so a difference counted there can come from elsewhere in the formula. The two sources may overlap, so a function's count is the number of recorded answers compared, not the number of distinct calls.</p><p>A number matches only when all 64 bits of its binary64 value agree. The answer-bank counts were measured at revision <code>{}</code> and committed in DnaCalc; {} The corpus was run again at <code>{}</code> for this page; per-function results use that run. These statements cover the recorded inputs, Excel builds and platforms and nothing else. No Handbook test suite is published yet.</p><p class=\"small\">{}</p></details>",
+        "<details class=\"method\"><summary>How the comparison works, in detail</summary><p>{RECONCILIATION}.</p><p>The answer bank and workbook corpus are the main sources of recorded Excel answers. Some host-dependent functions also cite separate tests or traces on their pages. The answer bank holds {} rows, of which {} match; the workbook corpus holds {} formula cells, of which {} match. Every mismatch, refusal and answer that could not be compared stays a failure in those totals; on a function's own page, answers that could not be compared are named apart. A row or cell belongs to one function, the outermost call of its formula, and an operator is credited with formulas whose first operator it is, so a difference counted there can come from elsewhere in the formula. The two sources may overlap, so a function's count is the number of recorded answers compared, not the number of distinct calls.</p><p>A number matches only when all 64 bits of its binary64 value agree. The answer-bank counts were measured at revision <code>{}</code> and committed in DnaCalc; {} The corpus was run again at <code>{}</code> for this page; per-function results use that run. These statements cover the recorded inputs, Excel builds and platforms and nothing else. No Handbook test suite is published yet.</p><p class=\"small\">{}</p></details>",
         fmt_count(&bank["rows"]),
         fmt_count(&bank["matched"]),
         fmt_count(&corpus["formula_cells"]),
@@ -600,6 +640,14 @@ pub fn summary_page(
             }
             h += "</tbody></table></div>";
         }
+    }
+    let known: Vec<_> = functions.iter().map(|f| (s(&f["function_id"]), s(&f["surface_name"]), known_list(calc, s(&f["function_id"])))).filter(|(_, _, list)| !list.is_empty()).collect();
+    if !known.is_empty() {
+        h += "<h2 id=\"known-differences\">Known differences</h2><p>Every difference we know of today, what is known about it, and what happens to it. The list is renewed with each full comparison.</p><dl class=\"known-functions\">";
+        for (id, name, list) in known {
+            h += &format!("<dt><a href=\"{}\">{}</a></dt><dd>{list}</dd>", esc(&relative(dest, &function_path(id))), esc(name));
+        }
+        h += "</dl>";
     }
     for (state, title, meaning) in STATES {
         let members: Vec<_> = functions
@@ -662,20 +710,33 @@ mod evidence_tests {
     }
 
     #[test]
-    fn unavailable_rows_stay_in_the_denominator() {
+    fn answers_not_compared_are_named_and_no_difference() {
         let calc = CalcFunc {
             pin: json!({}),
             state: json!({"functions": {"FUNC.TEST": {
-                "state": "differs", "bank": {"rows": 10, "matched": 7, "unread": 1, "excluded": 2},
+                "state": "matches", "bank": {"rows": 10, "matched": 7, "unread": 1, "excluded": 2},
                 "corpus": {"cells": 4, "matched": 3, "pending": 1}
             }}}),
             code: json!({}), fragments: json!({}), variants: json!({}),
         };
         let (_, text) = plain(&calc, "FUNC.TEST");
-        assert!(text.contains("14 cases"));
-        assert!(text.contains("10"));
-        assert!(text.contains("4 are unread, excluded, pending or failed"));
-        assert!(!text.contains("give a different result"));
+        assert!(text.contains("all 10 cases"));
+        assert!(text.contains("4 further cases could not be compared"));
+        assert_eq!(known_list(&calc, "FUNC.TEST"), "");
+    }
+
+    #[test]
+    fn a_known_difference_is_told_with_what_happens_to_it() {
+        let calc = CalcFunc {
+            pin: json!({}),
+            state: json!({"functions": {"FUNC.TEST": {
+                "state": "differs", "bank": {"rows": 10, "matched": 10}, "corpus": null,
+                "known": [{"decision": "repair", "reader": "A < B goes wrong.", "cases": 1}]
+            }}}),
+            code: json!({}), fragments: json!({}), variants: json!({}),
+        };
+        assert!(plain(&calc, "FUNC.TEST").1.contains("all 10 cases"));
+        assert_eq!(known_list(&calc, "FUNC.TEST"), "<ul class=\"known-differences\"><li>A &lt; B goes wrong. <span class=\"small\">1 case. To be repaired.</span></li></ul>");
     }
 
     #[test]
