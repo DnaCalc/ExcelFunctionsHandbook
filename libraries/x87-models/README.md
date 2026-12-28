@@ -46,7 +46,7 @@ if (x87_f2xm1(&x, X87_AMD, X87_NEAREST, &result) == X87_OK) { /* ... */ }
 
 ## How close the models are
 
-**AMD: very close, with differences on the hardest numbers.** On random numbers we have found none: 75,497,472 comparisons each for F2XM1, FPATAN and FPTAN and 12,582,912 for FYL2X. But a search aimed at the inner steps of AMD's calculation, begun on 28 December 2026, is finding numbers on which this model is wrong. We are working on them.
+**AMD: no known difference.** On random numbers: 75,497,472 comparisons each for F2XM1, FPATAN and FPTAN, and 12,582,912 for FYL2X, without a difference. On the hardest numbers, chosen because several inner roundings are close at once: 98,982 numbers in four roundings, also without a difference. That search had found 449 numbers on which an earlier version of F2XM1 was wrong, always by one unit in the last place of the 80 bits. It is repaired.
 
 **Intel: no known difference.** Results that differ from an Intel processor (family 6, model 106), of 4,000,000 on each line: a million numbers, each rounded four ways.
 
