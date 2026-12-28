@@ -283,11 +283,12 @@ pub fn check(root: &Path, links: bool, claims: bool) -> Result<(), String> {
     }
 }
 /// The repositories a page may link. Anything else under the organisation may be private.
-const PUBLIC_REPOSITORIES: [&str; 4] = [
+const PUBLIC_REPOSITORIES: [&str; 5] = [
     "excelfunctionshandbook",
     "dnacalc",
     "calcfunc-evidence",
     "dnacalc-research",
+    "soft_x87",
 ];
 
 fn dnacalc_repository(url: &str) -> Option<String> {
