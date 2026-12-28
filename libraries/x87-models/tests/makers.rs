@@ -87,10 +87,7 @@ fn special_numbers_as_amd() {
 
 #[test]
 fn special_numbers_as_intel() {
-    let missed = misses(include_str!("answers/intel-6-207.tsv"), Model::Intel);
-    // The tangent at pi/2, pi and from 2^62 on, and the angle of points close to the negative x axis.
-    assert_eq!(missed.len(), 20, "{missed:#?}");
-    assert!(missed.iter().all(|line| line.starts_with("FPTAN") || line.starts_with("FPATAN")), "{missed:#?}");
+    assert_eq!(misses(include_str!("answers/intel-6-207.tsv"), Model::Intel), Vec::<&str>::new());
 }
 
 #[test]

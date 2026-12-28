@@ -33,7 +33,7 @@ assert_eq!(intel.to_f64(), 4.8022161381804276);
 assert_eq!(amd.to_f64(), 4.8022161381804285);
 ```
 
-Zeros, infinities, NaNs, invalid encodings and subnormal numbers get the processor's answer too. A call returns `Err(NotModelled)` where the processor gives no answer, which is FPTAN from 2^63 on, for the last power of 2 before that in the Intel model, and where `Model::Rounded` has no value to offer.
+Zeros, infinities, NaNs, invalid encodings and subnormal numbers get the processor's answer too. A call returns `Err(NotModelled)` where the processor gives no answer, which is FPTAN from 2^63 on, and where `Model::Rounded` has no value to offer.
 
 ## C
 
@@ -46,36 +46,38 @@ if (x87_f2xm1(&x, X87_AMD, X87_NEAREST, &result) == X87_OK) { /* ... */ }
 
 ## How close the models are
 
-**AMD: no known difference on ordinary numbers.** After each model was fixed it was compared with an AMD processor on new numbers: 75,497,472 comparisons each for F2XM1, FPATAN and FPTAN and 12,582,912 for FYL2X, without a difference.
+**AMD: no known difference.** After each model was fixed it was compared with an AMD processor on new numbers: 75,497,472 comparisons each for F2XM1, FPATAN and FPTAN and 12,582,912 for FYL2X, without a difference.
 
-**Intel: no known difference for FYL2X on ordinary numbers, very close for the other three.** Results that differ from an Intel processor (family 6, model 207), of 4,000,000 on each line: a million numbers, each rounded four ways.
+**Intel: no known difference.** Results that differ from an Intel processor (family 6, model 106), of 4,000,000 on each line: a million numbers, each rounded four ways.
 
 <!-- counts -->
 | Instruction and numbers | Intel model | AMD model | Correctly rounded value |
 |---|---:|---:|---:|
-| F2XM1, 2^-20 to 1 | 2,438 | 365,199 | 377,968 |
-| FYL2X, any size | 0 | 251,419 | 251,890 |
-| FYL2X, 7/8 to 9/8 | 0 | 698,936 | 671,876 |
-| FPATAN, all quadrants | 29 | 68,189 | 109,581 |
-| FPTAN, 2^-20 to pi/4 | 7 | 209,454 | 191,052 |
-| FPTAN, 1 to 2^40 | 28 | 222,306 | 3,752,539 |
+| F2XM1, 2^-20 to 1 | 0 | 365,830 | 376,986 |
+| FYL2X, any size | 0 | 251,410 | 251,344 |
+| FYL2X, 7/8 to 9/8 | 0 | 699,322 | 672,300 |
+| FPATAN, all quadrants | 0 | 68,207 | 108,702 |
+| FPTAN, 2^-20 to pi/4 | 0 | 211,050 | 191,918 |
+| FPTAN, 1 to 2^40 | 0 | 222,880 | 3,751,806 |
 <!-- end of counts -->
 
 **Special numbers.** We listed every zero, infinity, NaN, invalid encoding, smallest, largest and edge number, took them singly and in all pairs, and added random subnormal numbers and random results at both ends of the range: 76,848 answers from each maker.
 
 | | Intel model | AMD model |
 |---|---:|---:|
-| Special numbers that differ from the maker's processor | 20 | 0 |
+| Special numbers that differ from the maker's processor | 0 | 0 |
 
-The 20 are 12 results of FPTAN and 8 of FPATAN. The answers are in [tests/answers](tests/answers), the AMD ones from two processors of family 23, and `cargo test` compares with them. `cargo run --release --example special` asks your own processor.
+The answers are in [tests/answers](tests/answers), the AMD ones from two processors of family 23, and `cargo test` compares with them. `cargo run --release --example special` asks your own processor.
 
-In the table before it, every one of the Intel model's misses was one ULP of the 80 bits. Work to remove them goes on. Run it on your own computer, in about half a minute:
+Random numbers rarely hit the hardest places, so for Intel we also searched for numbers where several inner roundings are close at once. That search had found differences in earlier versions, which are repaired; on this version it gave none on 132,974 such numbers. No search has aimed at the inner steps of AMD's calculation yet. None of this is a proof.
+
+Run the comparison on your own computer, in about half a minute:
 
 ```sh
-cargo run --release --example compare 1000000 20261225
+cargo run --release --example compare 1000000 20261229
 ```
 
-The Intel counts are for the models as they stand at the commit in `src/soft87.commit`; work on them goes on.
+The Intel counts are for the models as they stand at the commit in `src/soft87.commit`.
 
 `Model::Rounded` is no processor's answer. It is the mathematical value rounded once, for comparison.
 

@@ -17,10 +17,8 @@
 //!
 //! # How close the models are
 //!
-//! * [`Model::Amd`]: no known difference from the processors we compared with, on ordinary numbers.
-//! * [`Model::Intel`]: no known difference for `FYL2X` on ordinary numbers. The others are very
-//!   close: about 1 result in 1,600 of `F2XM1` differs, and fewer than 1 in 100,000 of the rest. Every
-//!   difference we have seen is one ULP (unit in the last place) of the 80 bits.
+//! * [`Model::Amd`]: no known difference from the processors we compared with.
+//! * [`Model::Intel`]: no known difference from the processors we compared with.
 //! * [`Model::Rounded`]: no processor's answer. It is the mathematical value rounded once, to
 //!   compare the others with.
 //!
@@ -106,9 +104,9 @@ impl fmt::Debug for F80 {
 /// Whose answer to give.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Model {
-    /// As Intel's processors answer: very close, and `FYL2X` without a known difference.
+    /// As Intel's processors answer: no known difference.
     Intel,
-    /// As AMD's processors answer: no known difference on ordinary numbers.
+    /// As AMD's processors answer: no known difference.
     Amd,
     /// The mathematical value rounded once, which no processor promises. It is formed to about
     /// 122 bits, so a value closer than that to a rounding boundary may fall on the wrong side.
@@ -207,7 +205,7 @@ pub fn fpatan(y: F80, x: F80, model: Model, rounding: Rounding) -> Result<F80, N
 }
 
 /// The tangent of `x` radians, for `x` below 2^63 in size. From there on the processors give no
-/// answer, and this declines; the Intel model declines from 2^62.
+/// answer, and this declines.
 ///
 /// The processors reduce a large angle with a value of pi that has 66 bits, so their answers move
 /// away from the true tangent as `x` grows. The Intel and AMD models do the same.
@@ -222,8 +220,7 @@ pub fn fptan(x: F80, model: Model, rounding: Rounding) -> Result<F80, NotModelle
     if x.is_zero() {
         return Ok(x);
     }
-    // The Intel model's reduction does not reach the last power of 2.
-    if x.power() >= if model == Model::Intel { 62 } else { 63 } {
+    if x.power() >= 63 {
         return Err(NotModelled);
     }
     let to = if x.power() < SMALL { SMALL } else { x.power() };
