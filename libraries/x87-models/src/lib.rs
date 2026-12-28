@@ -17,7 +17,7 @@
 //!
 //! # How close the models are
 //!
-//! * [`Model::Amd`]: no known difference from the processors we compared with.
+//! * [`Model::Amd`]: very close. No difference on random numbers, but some on the hardest ones.
 //! * [`Model::Intel`]: no known difference from the processors we compared with.
 //! * [`Model::Rounded`]: no processor's answer. It is the mathematical value rounded once, to
 //!   compare the others with.
@@ -106,7 +106,7 @@ impl fmt::Debug for F80 {
 pub enum Model {
     /// As Intel's processors answer: no known difference.
     Intel,
-    /// As AMD's processors answer: no known difference.
+    /// As AMD's processors answer: very close, see the README.
     Amd,
     /// The mathematical value rounded once, which no processor promises. It is formed to about
     /// 122 bits, so a value closer than that to a rounding boundary may fall on the wrong side.

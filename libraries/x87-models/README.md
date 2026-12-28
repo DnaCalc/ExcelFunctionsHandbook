@@ -46,7 +46,7 @@ if (x87_f2xm1(&x, X87_AMD, X87_NEAREST, &result) == X87_OK) { /* ... */ }
 
 ## How close the models are
 
-**AMD: no known difference.** After each model was fixed it was compared with an AMD processor on new numbers: 75,497,472 comparisons each for F2XM1, FPATAN and FPTAN and 12,582,912 for FYL2X, without a difference.
+**AMD: very close, with differences on the hardest numbers.** On random numbers we have found none: 75,497,472 comparisons each for F2XM1, FPATAN and FPTAN and 12,582,912 for FYL2X. But a search aimed at the inner steps of AMD's calculation, begun on 28 December 2026, is finding numbers on which this model is wrong. We are working on them.
 
 **Intel: no known difference.** Results that differ from an Intel processor (family 6, model 106), of 4,000,000 on each line: a million numbers, each rounded four ways.
 
@@ -69,7 +69,7 @@ if (x87_f2xm1(&x, X87_AMD, X87_NEAREST, &result) == X87_OK) { /* ... */ }
 
 The answers are in [tests/answers](tests/answers), the AMD ones from two processors of family 23, and `cargo test` compares with them. `cargo run --release --example special` asks your own processor.
 
-Random numbers rarely hit the hardest places, so for Intel we also searched for numbers where several inner roundings are close at once. That search had found differences in earlier versions, which are repaired; on this version it gave none on 132,974 such numbers. No search has aimed at the inner steps of AMD's calculation yet. None of this is a proof.
+Random numbers rarely hit the hardest places, so for Intel we also searched for numbers where several inner roundings are close at once. That search had found differences in earlier versions, which are repaired; on this version it gave none on 132,974 such numbers. None of this is a proof.
 
 Run the comparison on your own computer, in about half a minute:
 
