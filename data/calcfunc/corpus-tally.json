@@ -618,8 +618,7 @@
     },
     "ERROR.TYPE": {
       "cells": 49,
-      "matched": 47,
-      "larger_numeric": 2
+      "matched": 49
     },
     "EUROCONVERT": {
       "cells": 128,
@@ -1667,8 +1666,7 @@
     },
     "ROWS": {
       "cells": 989,
-      "matched": 988,
-      "other_mismatch": 1
+      "matched": 989
     },
     "RRI": {
       "cells": 5,
@@ -2173,8 +2171,8 @@
   },
   "operators": {
     "OP_IMPLICIT_INTERSECTION": {
-      "cells": 3890,
-      "matched": 3890
+      "cells": 3893,
+      "matched": 3893
     },
     "OP_INTERSECTION_REF": {
       "cells": 6,
@@ -2189,8 +2187,8 @@
       "matched": 11
     },
     "OP_RANGE_REF": {
-      "cells": 5865,
-      "matched": 5865
+      "cells": 5867,
+      "matched": 5867
     },
     "OP_SPILL_REF": {
       "cells": 11297,
@@ -2217,23 +2215,7 @@
       "matched": 45
     }
   },
-  "differing": [
-    [
-      "ERROR.TYPE",
-      "larger_numeric",
-      "calc-func/catalogue/oracle.xlsx dcb1l_language R10C4"
-    ],
-    [
-      "ERROR.TYPE",
-      "larger_numeric",
-      "calc-func/catalogue/oracle.xlsx dcb1l_language R4C4"
-    ],
-    [
-      "ROWS",
-      "other_mismatch",
-      "calc-func/catalogue/oracle.xlsx dcb1l_language R17C4"
-    ]
-  ],
+  "differing": [],
   "nested_matched": {
     "ABS": 1,
     "AREAS": 1,
@@ -2263,7 +2245,7 @@
     "ERRNAME": 1,
     "EXPAND": 1,
     "FF": 2,
-    "FIELDVALUE": 14,
+    "FIELDVALUE": 17,
     "FILTER": 6,
     "FILTERXML": 15,
     "FIXED": 8,
@@ -2304,7 +2286,7 @@
     "MONTH": 4,
     "MROUND": 1,
     "N": 3,
-    "NA": 66,
+    "NA": 67,
     "NOT": 1,
     "NOTAFUNCTION": 1,
     "OFFSET": 26,
@@ -2368,13 +2350,13 @@
     "awaiting_capture": 10,
     "circular_rule": 14,
     "external_links": 0,
-    "fail": 27,
+    "fail": 24,
     "failed_or_missing": 0,
     "failed_or_missing_by_verdict": {},
     "formula_cells": 78392,
-    "mismatched": 3,
-    "pass": 78365,
-    "pass_rate": 0.9996555770997041,
+    "mismatched": 0,
+    "pass": 78368,
+    "pass_rate": 0.999693846310848,
     "refused": 0,
     "saved_excel_oracle": {},
     "source_cache_classes": {
@@ -2385,5 +2367,5 @@
       "source-cache-missing": 75781
     }
   },
-  "commit": "ea9a53844b3b60b276d7f87acb7658136d9e63b7"
+  "commit": "c9239e7d044048ac07627ba47474ea29cbfec377"
 }

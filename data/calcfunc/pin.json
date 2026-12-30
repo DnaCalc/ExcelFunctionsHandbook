@@ -1,9 +1,8 @@
 {
   "repository": "https://github.com/DnaCalc/DnaCalc",
-  "commit": "ea9a53844b3b60b276d7f87acb7658136d9e63b7",
-  "commit_date": "2026-12-27",
-  "measured_application_revision": "173e458fa0ade4ae45b0707c6ee275d8266768a0",
-  "report_commit": "b25369b539237f6a25922ba00769f3e5fde28528",
+  "commit": "c9239e7d044048ac07627ba47474ea29cbfec377",
+  "commit_date": "2026-12-30",
+  "measured_application_revision": "ad16559e5643925bab657f9d831cab684c4ffb35",
   "calc_func_unchanged_since_report": true,
   "answer_bank": {
     "rows": 4981510,
@@ -21,15 +20,13 @@
   },
   "corpus": {
     "formula_cells": 78392,
-    "matched": 78365,
-    "inclusive_failed": 27,
-    "pass_rate": 0.9996555770997041
+    "matched": 78368,
+    "inclusive_failed": 24,
+    "pass_rate": 0.999693846310848
   },
-  "rule": "Last-bit: finite numeric mismatches <=16 ULP; larger numeric: >16 ULP. This split is triage, not a relaxed verdict. Every mismatch, refusal, unread, missing, pending, external and circular-policy cell remains an inclusive failure. Corpus labels follow exact single-cell aliases, infer calls from formula spelling and unwrap INDEX selections; unresolved references and infix operators remain explicit. Bank functions use canonical judge identities. Counts are observations per source; corpus and bank may overlap and must not be added as unique calls. Bank reference/locale context gaps remain failures, not proven numerical defects. Rows are ordered by corpus mismatches plus refusals, then corpus larger differences, then bank nonpasses.",
   "sources": {
-    "docs/generated/problem-functions.json": "1bec17a24ab5ecbd817f1bcc90ace9ea072f400546effe1cafe0284fc44ed976",
-    "docs/generated/numeric-fingerprints.json": "3f5d16d289cd36f0539eab4c91e2fdacd650013290a3d7652ed2cade994d4fc6",
-    "crates/calc-func/witness-status.tsv": "e99600aeba35800daaa515858a9b0b08c928b9646b9a19a5b42da5a1651acd94",
+    "crates/calc-func/differences.tsv": "01f1b326f4604ba8a1d5f0250c1f2535b3cf84d748df806b52774d298405162f",
+    "crates/calc-func/witness-status.tsv": "bb8fdef0fb7409147b0e7944e20c2d57b64d88bede86e8ee79a7bb1b3b5a8238",
     "crates/calc-func/witness-differences.tsv": "be3de2b11db00938164f9d5b60f70a9115c430e42e29ae8c00c6a5dae45c6b53",
     "crates/calc-fml/src/eval/builtins.rs": "93f2704bed4829a4f82e7fbe75c8854506f8209a27013e5947c5e96b6e69d55d"
   }

@@ -1,13 +1,13 @@
 {
-  "commit": "ea9a53844b3b60b276d7f87acb7658136d9e63b7",
+  "commit": "c9239e7d044048ac07627ba47474ea29cbfec377",
   "counts": {
     "absent": 1,
     "close": 0,
     "deferred": 9,
     "differs": 31,
-    "explained": 5,
+    "explained": 4,
     "host": 0,
-    "matches": 508,
+    "matches": 509,
     "refuses": 0,
     "unmeasured": 0
   },
@@ -4692,8 +4692,8 @@
     "FUNC.ERROR.TYPE": {
       "state": "matches",
       "state_label": "Matches every recorded Excel answer",
-      "summary": "Matches all 1,274 recorded answers compared",
-      "detail": "Recorded: 1,227 in the answer bank and 49 workbook cells. 2 more could not be compared.",
+      "summary": "Matches all 1,276 recorded answers compared",
+      "detail": "Recorded: 1,227 in the answer bank and 49 workbook cells.",
       "bank": {
         "rows": 1227,
         "matched": 1227,
@@ -4710,9 +4710,7 @@
       },
       "corpus": {
         "cells": 49,
-        "matched": 47,
-        "larger_numeric": 0,
-        "elsewhere": 2,
+        "matched": 49,
         "worst_ulp": 0
       },
       "host_evidence": null,
@@ -5233,9 +5231,9 @@
       "known": []
     },
     "FUNC.FIELDVALUE": {
-      "state": "explained",
-      "state_label": "Same as Excel, with known exceptions",
-      "summary": "Same as Excel on 65 of 65 answers compared; the rest are explained",
+      "state": "matches",
+      "state_label": "Matches every recorded Excel answer",
+      "summary": "Matches all 65 recorded answers compared",
       "detail": "Recorded: 40 in the answer bank and 25 workbook cells.",
       "bank": {
         "rows": 40,
@@ -5259,15 +5257,7 @@
       "host_evidence": null,
       "in_catalogue": true,
       "code": "FIELDVALUE",
-      "known": [
-        {
-          "cause": "fieldvalue-of-an-error",
-          "decision": "version",
-          "reader": "Given an error, Excel 2611 and earlier answer #FIELD!; from version 2612 Excel passes the error on. DNA Calc does what the chosen version does, and the newest is the default.",
-          "cases": 3,
-          "last_bit": false
-        }
-      ]
+      "known": []
     },
     "FUNC.FILTER": {
       "state": "matches",
@@ -10860,12 +10850,12 @@
     "FUNC.OP_IMPLICIT_INTERSECTION": {
       "state": "matches",
       "state_label": "Matches every recorded Excel answer",
-      "summary": "Matches all 3,890 recorded answers compared",
-      "detail": "Recorded: 3,890 workbook cells.",
+      "summary": "Matches all 3,893 recorded answers compared",
+      "detail": "Recorded: 3,893 workbook cells.",
       "bank": null,
       "corpus": {
-        "cells": 3890,
-        "matched": 3890
+        "cells": 3893,
+        "matched": 3893
       },
       "host_evidence": null,
       "in_catalogue": false,
@@ -11000,12 +10990,12 @@
     "FUNC.OP_RANGE_REF": {
       "state": "matches",
       "state_label": "Matches every recorded Excel answer",
-      "summary": "Matches all 5,865 recorded answers compared",
-      "detail": "Recorded: 5,865 workbook cells.",
+      "summary": "Matches all 5,867 recorded answers compared",
+      "detail": "Recorded: 5,867 workbook cells.",
       "bank": null,
       "corpus": {
-        "cells": 5865,
-        "matched": 5865
+        "cells": 5867,
+        "matched": 5867
       },
       "host_evidence": null,
       "in_catalogue": false,
@@ -12835,8 +12825,8 @@
     "FUNC.ROWS": {
       "state": "matches",
       "state_label": "Matches every recorded Excel answer",
-      "summary": "Matches all 4,348 recorded answers compared",
-      "detail": "Recorded: 3,360 in the answer bank and 989 workbook cells. 1 more could not be compared.",
+      "summary": "Matches all 4,349 recorded answers compared",
+      "detail": "Recorded: 3,360 in the answer bank and 989 workbook cells.",
       "bank": {
         "rows": 3360,
         "matched": 3360,
@@ -12853,9 +12843,7 @@
       },
       "corpus": {
         "cells": 989,
-        "matched": 988,
-        "other_mismatch": 0,
-        "elsewhere": 1,
+        "matched": 989,
         "worst_ulp": 0
       },
       "host_evidence": null,
