@@ -1,11 +1,11 @@
 {
-  "commit": "3d6ad696518a73e0b79a87c2f7031535f6e81a5f",
+  "commit": "0f6908175df235fe0b5b4e29308dd57dbb52ad8d",
   "counts": {
     "absent": 1,
     "close": 0,
     "deferred": 9,
-    "differs": 31,
-    "explained": 4,
+    "differs": 32,
+    "explained": 3,
     "host": 0,
     "matches": 509,
     "refuses": 0,
@@ -14661,9 +14661,9 @@
       "known": []
     },
     "FUNC.TEXT": {
-      "state": "explained",
-      "state_label": "Same as Excel, with known exceptions",
-      "summary": "Same as Excel on 6,448 of 6,448 answers compared; the rest are explained",
+      "state": "differs",
+      "state_label": "Known larger differences",
+      "summary": "Matches all 6,448 recorded answers compared here; other formulas show a known difference",
       "detail": "Recorded: 5,037 in the answer bank and 1,411 workbook cells.",
       "bank": {
         "rows": 5037,
@@ -14691,6 +14691,13 @@
       "in_catalogue": true,
       "code": "TEXT",
       "known": [
+        {
+          "cause": "new",
+          "decision": "new",
+          "reader": "Found recently, and not looked into yet.",
+          "cases": 1,
+          "last_bit": false
+        },
         {
           "cause": "text-calendar-month",
           "decision": "varies",
