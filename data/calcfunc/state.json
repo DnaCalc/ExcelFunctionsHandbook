@@ -1,13 +1,13 @@
 {
-  "commit": "0f6908175df235fe0b5b4e29308dd57dbb52ad8d",
+  "commit": "50917b72a73f116b4e92d65e3ad426919506e0b6",
   "counts": {
     "absent": 1,
     "close": 0,
     "deferred": 9,
-    "differs": 32,
-    "explained": 3,
+    "differs": 26,
+    "explained": 5,
     "host": 0,
-    "matches": 509,
+    "matches": 513,
     "refuses": 0,
     "unmeasured": 0
   },
@@ -323,7 +323,7 @@
           "cause": "amordegrc-part-of-a-period",
           "decision": "varies",
           "reader": "For a period below 1, Excel gives a number left over from what it calculated before: the same formula gave four different answers in one run. DNA Calc declines instead of making one up.",
-          "cases": 7,
+          "cases": 10,
           "last_bit": false
         }
       ]
@@ -4690,9 +4690,9 @@
       "known": []
     },
     "FUNC.ERROR.TYPE": {
-      "state": "matches",
-      "state_label": "Matches every recorded Excel answer",
-      "summary": "Matches all 1,276 recorded answers compared",
+      "state": "differs",
+      "state_label": "Known larger differences",
+      "summary": "Matches all 1,276 recorded answers compared here; other formulas show a known difference",
       "detail": "Recorded: 1,227 in the answer bank and 49 workbook cells.",
       "bank": {
         "rows": 1227,
@@ -4716,7 +4716,15 @@
       "host_evidence": null,
       "in_catalogue": true,
       "code": "ERROR.TYPE",
-      "known": []
+      "known": [
+        {
+          "cause": "new",
+          "decision": "new",
+          "reader": "Found recently, and not looked into yet.",
+          "cases": 3,
+          "last_bit": false
+        }
+      ]
     },
     "FUNC.EUROCONVERT": {
       "state": "matches",
@@ -5788,6 +5796,13 @@
           "reader": "When a history has no clear season, two season lengths can fit almost equally well, and Excel and DNA Calc then sometimes choose different ones. In histories with a visible season they agree.",
           "cases": 266,
           "last_bit": false
+        },
+        {
+          "cause": "new",
+          "decision": "new",
+          "reader": "Found recently, and not looked into yet.",
+          "cases": 9,
+          "last_bit": false
         }
       ]
     },
@@ -5834,6 +5849,13 @@
           "decision": "repair",
           "reader": "For four points with uneven gaps and a season of 2 given, the smoothing value differs from Excel's.",
           "cases": 1,
+          "last_bit": false
+        },
+        {
+          "cause": "new",
+          "decision": "new",
+          "reader": "Found recently, and not looked into yet.",
+          "cases": 50,
           "last_bit": false
         }
       ]
@@ -6395,9 +6417,9 @@
       "known": []
     },
     "FUNC.GROUPBY": {
-      "state": "matches",
-      "state_label": "Matches every recorded Excel answer",
-      "summary": "Matches all 432 recorded answers compared",
+      "state": "explained",
+      "state_label": "Same as Excel, with known exceptions",
+      "summary": "Same as Excel on 432 of 432 answers compared; the rest are explained",
       "detail": "Recorded: 432 workbook cells.",
       "bank": null,
       "corpus": {
@@ -6408,7 +6430,15 @@
       "host_evidence": null,
       "in_catalogue": true,
       "code": "GROUPBY",
-      "known": []
+      "known": [
+        {
+          "cause": "groupby-filter-after-the-first-call",
+          "decision": "varies",
+          "reader": "When GROUPBY is given several values where it takes one, such as a range for field_headers, Excel runs it once for each. The filter that the first of these calls read is then changed for the next ones: with an error in the filter the first is #VALUE! and a later one gives a result. DNA Calc reads the same filter each time.",
+          "cases": 7,
+          "last_bit": false
+        }
+      ]
     },
     "FUNC.GROWTH": {
       "state": "matches",
@@ -8558,9 +8588,9 @@
       "known": []
     },
     "FUNC.LARGE": {
-      "state": "differs",
-      "state_label": "Known larger differences",
-      "summary": "Matches all 2,855 recorded answers compared here; other formulas show a known difference",
+      "state": "matches",
+      "state_label": "Matches every recorded Excel answer",
+      "summary": "Matches all 2,855 recorded answers compared",
       "detail": "Recorded: 2,848 in the answer bank and 7 workbook cells.",
       "bank": {
         "rows": 2848,
@@ -8584,15 +8614,7 @@
       "host_evidence": null,
       "in_catalogue": true,
       "code": "LARGE",
-      "known": [
-        {
-          "cause": "nth-of-the-largest-number",
-          "decision": "repair",
-          "reader": "When a range holds numbers at the very top of what Excel can hold (1.79E+308), Excel gives a number and DNA Calc #NUM!.",
-          "cases": 1,
-          "last_bit": false
-        }
-      ]
+      "known": []
     },
     "FUNC.LCM": {
       "state": "matches",
@@ -9652,9 +9674,9 @@
       "known": []
     },
     "FUNC.MOD": {
-      "state": "differs",
-      "state_label": "Known larger differences",
-      "summary": "Matches all 152,786 recorded answers compared here; other formulas show a known difference",
+      "state": "matches",
+      "state_label": "Matches every recorded Excel answer",
+      "summary": "Matches all 152,786 recorded answers compared",
       "detail": "Recorded: 152,432 in the answer bank and 354 workbook cells.",
       "bank": {
         "rows": 152432,
@@ -9678,15 +9700,7 @@
       "host_evidence": null,
       "in_catalogue": true,
       "code": "MOD",
-      "known": [
-        {
-          "cause": "mod-below-the-normal-range",
-          "decision": "repair",
-          "reader": "With parts below the smallest ordinary number (2.2E-308), Excel gives a remainder and DNA Calc gives #NUM!.",
-          "cases": 5,
-          "last_bit": false
-        }
-      ]
+      "known": []
     },
     "FUNC.MODE": {
       "state": "matches",
@@ -11198,9 +11212,9 @@
       "known": []
     },
     "FUNC.PERCENTILE": {
-      "state": "differs",
-      "state_label": "Known larger differences",
-      "summary": "Matches all 2,857 recorded answers compared here; other formulas show a known difference",
+      "state": "matches",
+      "state_label": "Matches every recorded Excel answer",
+      "summary": "Matches all 2,857 recorded answers compared",
       "detail": "Recorded: 2,851 in the answer bank and 6 workbook cells.",
       "bank": {
         "rows": 2851,
@@ -11224,15 +11238,7 @@
       "host_evidence": null,
       "in_catalogue": true,
       "code": "PERCENTILE",
-      "known": [
-        {
-          "cause": "nth-of-the-largest-number",
-          "decision": "repair",
-          "reader": "When a range holds numbers at the very top of what Excel can hold (1.79E+308), Excel gives a number and DNA Calc #NUM!.",
-          "cases": 1,
-          "last_bit": false
-        }
-      ]
+      "known": []
     },
     "FUNC.PERCENTILE.EXC": {
       "state": "matches",
@@ -11264,9 +11270,9 @@
       "known": []
     },
     "FUNC.PERCENTILE.INC": {
-      "state": "differs",
-      "state_label": "Known larger differences",
-      "summary": "Matches all 2,860 recorded answers compared here; other formulas show a known difference",
+      "state": "matches",
+      "state_label": "Matches every recorded Excel answer",
+      "summary": "Matches all 2,860 recorded answers compared",
       "detail": "Recorded: 2,855 in the answer bank and 5 workbook cells.",
       "bank": {
         "rows": 2855,
@@ -11290,15 +11296,7 @@
       "host_evidence": null,
       "in_catalogue": true,
       "code": "PERCENTILE.INC",
-      "known": [
-        {
-          "cause": "nth-of-the-largest-number",
-          "decision": "repair",
-          "reader": "When a range holds numbers at the very top of what Excel can hold (1.79E+308), Excel gives a number and DNA Calc #NUM!.",
-          "cases": 1,
-          "last_bit": false
-        }
-      ]
+      "known": []
     },
     "FUNC.PERCENTOF": {
       "state": "matches",
@@ -11394,7 +11392,7 @@
           "cause": "percentrank-many-digits",
           "decision": "repair",
           "reader": "Asked for 300 digits, the answer differs in the last binary digits.",
-          "cases": 1,
+          "cases": 2,
           "last_bit": true
         }
       ]
@@ -13457,9 +13455,9 @@
       "known": []
     },
     "FUNC.SMALL": {
-      "state": "differs",
-      "state_label": "Known larger differences",
-      "summary": "Matches all 2,863 recorded answers compared here; other formulas show a known difference",
+      "state": "matches",
+      "state_label": "Matches every recorded Excel answer",
+      "summary": "Matches all 2,863 recorded answers compared",
       "detail": "Recorded: 2,857 in the answer bank and 6 workbook cells.",
       "bank": {
         "rows": 2857,
@@ -13483,15 +13481,7 @@
       "host_evidence": null,
       "in_catalogue": true,
       "code": "SMALL",
-      "known": [
-        {
-          "cause": "nth-of-the-largest-number",
-          "decision": "repair",
-          "reader": "When a range holds numbers at the very top of what Excel can hold (1.79E+308), Excel gives a number and DNA Calc #NUM!.",
-          "cases": 1,
-          "last_bit": false
-        }
-      ]
+      "known": []
     },
     "FUNC.SORT": {
       "state": "differs",
@@ -14661,9 +14651,9 @@
       "known": []
     },
     "FUNC.TEXT": {
-      "state": "differs",
-      "state_label": "Known larger differences",
-      "summary": "Matches all 6,448 recorded answers compared here; other formulas show a known difference",
+      "state": "explained",
+      "state_label": "Same as Excel, with known exceptions",
+      "summary": "Same as Excel on 6,448 of 6,448 answers compared; the rest are explained",
       "detail": "Recorded: 5,037 in the answer bank and 1,411 workbook cells.",
       "bank": {
         "rows": 5037,
@@ -14691,13 +14681,6 @@
       "in_catalogue": true,
       "code": "TEXT",
       "known": [
-        {
-          "cause": "new",
-          "decision": "new",
-          "reader": "Found recently, and not looked into yet.",
-          "cases": 1,
-          "last_bit": false
-        },
         {
           "cause": "text-calendar-month",
           "decision": "varies",
@@ -15937,13 +15920,13 @@
       "known": []
     },
     "FUNC.WRAPCOLS": {
-      "state": "differs",
-      "state_label": "Known larger differences",
-      "summary": "Known differences on 5 of 3,030 recorded answers",
-      "detail": "Of 3,030 recorded answers compared (3,013 in the answer bank and 17 workbook cells), 5 do not match: 5 differ in kind or value.",
+      "state": "matches",
+      "state_label": "Matches every recorded Excel answer",
+      "summary": "Matches all 3,030 recorded answers compared",
+      "detail": "Recorded: 3,013 in the answer bank and 17 workbook cells.",
       "bank": {
         "rows": 3013,
-        "matched": 3008,
+        "matched": 3013,
         "worst_ulp": 0,
         "excel_builds": [
           "16.0.20625.20108",
@@ -15952,7 +15935,7 @@
         ],
         "larger_numeric": 0,
         "last_bit": 0,
-        "other_mismatch": 5,
+        "other_mismatch": 0,
         "refused": 0,
         "excluded": 0,
         "unread": 0
@@ -15965,15 +15948,7 @@
       "host_evidence": null,
       "in_catalogue": true,
       "code": "WRAPCOLS",
-      "known": [
-        {
-          "cause": "wrapcols-text-padding",
-          "decision": "repair",
-          "reader": "With text as the padding of a range that holds mixed values, DNA Calc declines a few layouts.",
-          "cases": 5,
-          "last_bit": false
-        }
-      ]
+      "known": []
     },
     "FUNC.WRAPROWS": {
       "state": "matches",
@@ -16039,7 +16014,7 @@
           "cause": "xirr-that-does-not-settle",
           "decision": "repair",
           "reader": "For one set of payments Excel gives up with #NUM! where DNA Calc still finds a rate.",
-          "cases": 1,
+          "cases": 2,
           "last_bit": false
         }
       ]

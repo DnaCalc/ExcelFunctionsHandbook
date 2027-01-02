@@ -1,5 +1,5 @@
 {
-  "commit": "0f6908175df235fe0b5b4e29308dd57dbb52ad8d",
+  "commit": "50917b72a73f116b4e92d65e3ad426919506e0b6",
   "repository": "https://github.com/DnaCalc/DnaCalc",
   "entries": {
     "% postfix": {
@@ -972,6 +972,7 @@
         "catalogue/financial::handed_on",
         "catalogue/financial::date_1900",
         "catalogue/financial::amor_arguments",
+        "catalogue/financial::past_range_amor",
         "catalogue/financial::amor_out",
         "catalogue/rounding::numeric",
         "catalogue/rounding::numbers",
@@ -1036,6 +1037,7 @@
         "catalogue/kit::num",
         "catalogue/kit::num_as_stored",
         "catalogue/kit::num_without_logical",
+        "catalogue/kit::numbers",
         "catalogue/kit::out_with_subnormal",
         "catalogue/kit::reject_logical",
         "catalogue/kit::value_as_stored"
@@ -1053,6 +1055,7 @@
         "catalogue/financial::handed_on",
         "catalogue/financial::date_1900",
         "catalogue/financial::amor_arguments",
+        "catalogue/financial::past_range_amor",
         "catalogue/financial::amor_out",
         "locale::days_from_civil",
         "locale::civil_from_days",
@@ -1087,6 +1090,7 @@
         "catalogue/kit::num",
         "catalogue/kit::num_as_stored",
         "catalogue/kit::num_without_logical",
+        "catalogue/kit::numbers",
         "catalogue/kit::out_with_subnormal",
         "catalogue/kit::reject_logical"
       ]
@@ -1876,6 +1880,7 @@
       ],
       "plumbing": [
         "call::HeldCells::new",
+        "catalogue/kit::fail",
         "catalogue/kit::out_with_subnormal",
         "coerce::operand"
       ]
@@ -1911,6 +1916,7 @@
       ],
       "plumbing": [
         "call::HeldCells::new",
+        "catalogue/kit::fail",
         "catalogue/kit::out_with_subnormal",
         "coerce::operand"
       ]
@@ -4586,7 +4592,7 @@
     "COLUMNS": {
       "own": [
         "catalogue/lookup::entry::COLUMNS",
-        "catalogue/lookup::columns@2375"
+        "catalogue/lookup::columns@2380"
       ],
       "shared": [
         "catalogue/lookup::Line::len",
@@ -10118,6 +10124,7 @@
         "ported/bond_core_family::BondDiscount::new",
         "ported/bond_core_family::BondDiscount::at",
         "ported/bond_core_family::bond_pow",
+        "ported/bond_core_family::coupon_per_period",
         "ported/bond_core_family::duration_kernel",
         "ported/bond_core_family::last_day_of_feb",
         "ported/bond_core_family::diff360_us",
@@ -10128,7 +10135,6 @@
         "ported/excel_numeric::excel_x87_add",
         "ported/excel_numeric::excel_x87_sub",
         "ported/excel_numeric::excel_x87_mul",
-        "ported/excel_numeric::excel_x87_mul_div",
         "ported/excel_numeric::excel_x87_div",
         "ported/excel_numeric::excel_sqrt_staged",
         "ported/excel_numeric/x87::mul",
@@ -10138,7 +10144,8 @@
         "ported/power_fn::binexp_positive",
         "ported/power_fn::ten_to",
         "ported/power_fn::integer_power",
-        "ported/real_policy::excel_underflow_to_zero"
+        "ported/real_policy::excel_underflow_to_zero",
+        "ported/real_policy::excel_last_sum"
       ],
       "plumbing": [
         "catalogue/kit::checked_date_serial",
@@ -16808,13 +16815,14 @@
     },
     "LAMBDA": {
       "own": [
-        "eval/compile::lambda",
-        "eval/compile::depth"
+        "eval/compile::lambda"
       ],
       "shared": [
         "eval/compile::CompileError::span",
         "eval/compile::syntax",
         "eval/compile::grammar",
+        "eval/compile::depth",
+        "eval/compile::lambda",
         "eval/compile::declared_name",
         "eval/compile::declared_spelling",
         "eval/compile::declarable",
@@ -16964,12 +16972,68 @@
     "LET": {
       "own": [
         "eval/compile::let_call",
-        "eval/compile::lower_given_value"
+        "array_form::address_axes",
+        "array_form::cell",
+        "eval/compile::CompileError::owner",
+        "eval/compile::unknown",
+        "eval/compile::sites",
+        "eval/compile::resolve",
+        "eval/compile::local",
+        "eval/compile::is_reference",
+        "eval/compile::admission",
+        "eval/compile::take_operand",
+        "eval/compile::lower_root",
+        "eval/compile::expression",
+        "eval/compile::call",
+        "eval/compile::watch_callable",
+        "eval/compile::forced_user_call",
+        "eval/compile::named_call",
+        "eval/compile::lower_given_value",
+        "eval/compile::user_call",
+        "eval/compile::qualified_user_call",
+        "eval/compile::lookup_name",
+        "eval/compile::external_name",
+        "eval/compile::defined_name",
+        "eval/compile::name_block",
+        "eval/compile::reference",
+        "eval/compile::lower_reference_operand",
+        "eval/compile::push_reference",
+        "eval/compile::named_span",
+        "eval/compile::span_of_name",
+        "eval/compile::three_d_argument",
+        "eval/compile::span_operand",
+        "eval/compile::push_span",
+        "eval/compile::array",
+        "eval/compile::array_element",
+        "eval/compile::unsupported",
+        "eval/compile::own_workbook_name",
+        "eval/compile::target",
+        "eval/compile::gives_a_value",
+        "eval/compile::over_a_call",
+        "eval/compile::call_target",
+        "eval/compile::unknown_on_load",
+        "eval/compile::file_function",
+        "eval/compile::binding_call",
+        "eval/compile::file_unprefixed",
+        "eval/compile::final_sum_check",
+        "eval/compile::number",
+        "eval/entry::operator_call",
+        "eval/entry::catalogue_call",
+        "eval/entry::operand_form",
+        "eval/legacy::spelled_reference_is_range",
+        "eval/legacy::fills_from_cell",
+        "eval/legacy::gives_a_choice",
+        "reference::FormulaAnchor::new",
+        "syntax/token::TextSpan::end",
+        "syntax/token::TextSpan::covering",
+        "syntax/token::Token::error_code"
       ],
       "shared": [
         "eval/compile::CompileError::span",
         "eval/compile::syntax",
         "eval/compile::grammar",
+        "eval/compile::depth",
+        "eval/compile::lambda",
         "eval/compile::declared_name",
         "eval/compile::declared_spelling",
         "eval/compile::declarable",
@@ -17856,6 +17920,7 @@
         "ported/bond_core_family::BondDiscount::new",
         "ported/bond_core_family::BondDiscount::at",
         "ported/bond_core_family::bond_pow",
+        "ported/bond_core_family::coupon_per_period",
         "ported/bond_core_family::duration_kernel",
         "ported/bond_core_family::last_day_of_feb",
         "ported/bond_core_family::diff360_us",
@@ -17866,7 +17931,6 @@
         "ported/excel_numeric::excel_x87_add",
         "ported/excel_numeric::excel_x87_sub",
         "ported/excel_numeric::excel_x87_mul",
-        "ported/excel_numeric::excel_x87_mul_div",
         "ported/excel_numeric::excel_x87_div",
         "ported/excel_numeric::excel_sqrt_staged",
         "ported/excel_numeric/x87::mul",
@@ -17876,7 +17940,8 @@
         "ported/power_fn::binexp_positive",
         "ported/power_fn::ten_to",
         "ported/power_fn::integer_power",
-        "ported/real_policy::excel_underflow_to_zero"
+        "ported/real_policy::excel_underflow_to_zero",
+        "ported/real_policy::excel_last_sum"
       ],
       "plumbing": [
         "catalogue/kit::checked_date_serial",
@@ -18512,7 +18577,7 @@
     "MULTINOMIAL": {
       "own": [
         "catalogue/math::entry::MULTINOMIAL",
-        "ported/multinomial::multinomial_kernel"
+        "ported/multinomial::multinomial_of_groups"
       ],
       "shared": [
         "catalogue/aggregate::each_value",
@@ -19781,7 +19846,8 @@
         "ported/odd_bond_family::map_odd_bond_error_to_ws",
         "ported/real_policy::excel_underflow_to_zero",
         "ported/real_policy::excel_stored_mul",
-        "ported/real_policy::excel_stored_div"
+        "ported/real_policy::excel_stored_div",
+        "ported/real_policy::excel_last_sum"
       ],
       "plumbing": [
         "catalogue/kit::checked_date_serial",
@@ -19888,7 +19954,8 @@
         "ported/power_fn::integer_power",
         "ported/real_policy::excel_underflow_to_zero",
         "ported/real_policy::excel_stored_mul",
-        "ported/real_policy::excel_stored_div"
+        "ported/real_policy::excel_stored_div",
+        "ported/real_policy::excel_last_sum"
       ],
       "plumbing": [
         "catalogue/kit::checked_date_serial",
@@ -20940,6 +21007,7 @@
         "ported/bond_core_family::BondDiscount::new",
         "ported/bond_core_family::BondDiscount::at",
         "ported/bond_core_family::bond_pow",
+        "ported/bond_core_family::coupon_per_period",
         "ported/bond_core_family::last_day_of_feb",
         "ported/bond_core_family::diff360_us",
         "ported/bond_core_family::days_between_num",
@@ -20961,7 +21029,8 @@
         "ported/real_policy::excel_underflow_to_zero",
         "ported/real_policy::excel_stored_mul",
         "ported/real_policy::excel_stored_div",
-        "ported/real_policy::excel_stored_or_zero"
+        "ported/real_policy::excel_stored_or_zero",
+        "ported/real_policy::excel_last_sum"
       ],
       "plumbing": [
         "catalogue/kit::checked_date_serial",
@@ -21667,6 +21736,7 @@
         "catalogue/text_format::case_sensitive",
         "catalogue/text_format::compiled_regex",
         "catalogue/text_format::regex_exit",
+        "catalogue/text_format::with_reason",
         "decimal::low32",
         "decimal::Natural::zero",
         "decimal::Natural::from_u64",
@@ -21948,6 +22018,7 @@
         "catalogue/text_format::regex_up_to",
         "catalogue/text_format::compiled_regex",
         "catalogue/text_format::regex_exit",
+        "catalogue/text_format::with_reason",
         "decimal::low32",
         "decimal::Natural::zero",
         "decimal::Natural::from_u64",
@@ -22230,6 +22301,7 @@
         "catalogue/text_format::regex_up_to",
         "catalogue/text_format::compiled_regex",
         "catalogue/text_format::regex_exit",
+        "catalogue/text_format::with_reason",
         "decimal::low32",
         "decimal::Natural::zero",
         "decimal::Natural::from_u64",
@@ -22861,7 +22933,7 @@
     "ROWS": {
       "own": [
         "catalogue/lookup::entry::ROWS",
-        "catalogue/lookup::rows@2366"
+        "catalogue/lookup::rows@2371"
       ],
       "shared": [
         "catalogue/lookup::Line::len",
@@ -23543,10 +23615,10 @@
     "SORT": {
       "own": [
         "catalogue/arrays::entry::SORT",
+        "catalogue/arrays::read_in_order",
         "catalogue/arrays::sort"
       ],
       "shared": [
-        "catalogue/arrays::read_in_order",
         "catalogue/arrays::read_one",
         "catalogue/arrays::prepared",
         "catalogue/arrays::prepared_one",
@@ -23559,6 +23631,7 @@
         "catalogue/arrays::kind",
         "catalogue/arrays::error_kind_key",
         "catalogue/arrays::order",
+        "catalogue/arrays::Key::read",
         "catalogue/arrays::sorted_indices",
         "catalogue/arrays::reordered",
         "catalogue/comparison::overflow_numbers",
@@ -23665,7 +23738,6 @@
         "catalogue/arrays::sortby"
       ],
       "shared": [
-        "catalogue/arrays::read_in_order",
         "catalogue/arrays::read_one",
         "catalogue/arrays::prepared",
         "catalogue/arrays::prepared_one",
@@ -23678,6 +23750,7 @@
         "catalogue/arrays::kind",
         "catalogue/arrays::error_kind_key",
         "catalogue/arrays::order",
+        "catalogue/arrays::Key::read",
         "catalogue/arrays::sorted_indices",
         "catalogue/arrays::reordered",
         "catalogue/comparison::overflow_numbers",
@@ -23772,6 +23845,7 @@
         "ported/text_kernels::date_integer_floor"
       ],
       "plumbing": [
+        "catalogue/kit::cell_at",
         "catalogue/kit::fail",
         "catalogue/kit::grid",
         "catalogue/kit::scalar_error"
@@ -24120,6 +24194,7 @@
       ],
       "plumbing": [
         "call::HeldCells::new",
+        "catalogue/kit::fail",
         "catalogue/kit::out_with_subnormal",
         "coerce::operand"
       ]
@@ -29157,11 +29232,13 @@
         "ported/power_fn::integer_power"
       ],
       "plumbing": [
+        "catalogue/kit::fail",
         "catalogue/kit::numbers",
         "catalogue/kit::opt_flag",
         "catalogue/kit::out_with_subnormal",
         "catalogue/kit::read",
-        "catalogue/kit::read_opt"
+        "catalogue/kit::read_opt",
+        "catalogue/kit::within_range"
       ]
     },
     "VLOOKUP": {

@@ -1,22 +1,22 @@
 {
   "repository": "https://github.com/DnaCalc/DnaCalc",
-  "commit": "0f6908175df235fe0b5b4e29308dd57dbb52ad8d",
-  "commit_date": "2027-01-01",
-  "measured_application_revision": "7eb9eda88bed5bfc27c268eaddcb5671b5cf5954",
+  "commit": "50917b72a73f116b4e92d65e3ad426919506e0b6",
+  "commit_date": "2027-01-02",
+  "measured_application_revision": "39161c37a82f65270668ebfc33e73c53cc4c9850",
   "calc_func_unchanged_since_report": true,
   "answer_bank": {
     "rows": 4981510,
-    "matched": 4981263,
-    "failed": 247,
+    "matched": 4981268,
+    "failed": 242,
     "counts": {
       "last_bit": 0,
       "larger_numeric": 214,
-      "other_mismatch": 5,
+      "other_mismatch": 0,
       "refused": 2,
       "unread": 0,
       "excluded": 26
     },
-    "pass_rate": 0.9999504166407375
+    "pass_rate": 0.9999514203524634
   },
   "corpus": {
     "formula_cells": 78392,
@@ -25,8 +25,8 @@
     "pass_rate": 0.999693846310848
   },
   "sources": {
-    "crates/calc-func/differences.tsv": "e46a43e99ce25f051892d584885945b01788bd864d97ce82c93b71469934ba1d",
-    "crates/calc-func/witness-status.tsv": "63a22ccf207a712db98899bfcc9b5954f34fd2eb9ce6ae14f4c897294560e560",
+    "crates/calc-func/differences.tsv": "657c05fe7ec3710aac13a0298437afda8f50399346bf08438580538524234903",
+    "crates/calc-func/witness-status.tsv": "0b5ac290cf265536bbb0dcb906cc1b7b2cf8a76abf5ca6bc6341fd866a97d570",
     "crates/calc-func/witness-differences.tsv": "be3de2b11db00938164f9d5b60f70a9115c430e42e29ae8c00c6a5dae45c6b53",
     "crates/calc-fml/src/eval/builtins.rs": "93f2704bed4829a4f82e7fbe75c8854506f8209a27013e5947c5e96b6e69d55d"
   }
